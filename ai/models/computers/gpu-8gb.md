@@ -66,6 +66,8 @@ curl http://localhost:11434/api/create -d '{
 
 ## Benchmark results (Tokens / second)
 
+*Measurements gathered using [`benchmark.py`](benchmark.md).*
+
 ```
 Qwen 3.5 4B (q4 MTP):   [48k ── 64k ── 78k] ─────── 80k ──────── 96k ─────── 128k
                         100% GPU (~112 t/s)      (95.4 t/s)    (63 t/s)    (49 t/s)

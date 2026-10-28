@@ -65,6 +65,8 @@ curl http://localhost:11435/api/create -H "Content-Type: application/json" -d '{
 
 ## Benchmark results (Tokens / second)
 
+*Measurements gathered using [`benchmark.py`](benchmark.md).*
+
 ```
 Qwen 3.6 35B A3B (i3): [48k ── 64k ── 80k ── 96k ── 112k ── 128k ── 160k] ── 192k ──── 256k
                        ~109 - 122 tokens/s (Prompt: 1030 - 1175 t/s, Draft Acc: 82-96%)   (98.5 t/s)

@@ -48,6 +48,8 @@ curl http://localhost:11434/api/create -d '{
 
 ## Benchmark results (Tokens / second)
 
+*Measurements gathered using [`benchmark.py`](benchmark.md).*
+
 ```
 Qwen 3.6 35B A3B (Q8): [48k ── 64k ── 80k ── 96k ── 112k ── 128k ── 160k ── 192k ── 224k ── 256k]
                        100% Unified VRAM (~64 - 74 t/s, Prompt: 87 - 104 t/s, Draft Acc: 73 - 91%)
