@@ -8,13 +8,13 @@ NVIDIA GeForce RTX 4080 16GB with Intel Core i7-14700KF (64GB RAM)
 ## Models installation
 
 ```bash
-# Option A: Maximum Reasoning Precision (UD-Q8_K_XL - Recommended for 64GB Desktop RAM)
+# Option A: Maximum Reasoning Precision (UD-Q8_K_XL - ~55 tokens/s)
 ollama pull jetelain/Qwen3.6-35B-A3B
 ollama pull jetelain/Qwen3.6-35B-A3B:code
 
-# Option B: Maximum Generation Speed (UD-IQ3_S - 115+ tokens/s)
-ollama pull jetelain/Qwen3.6-35B-A3B:i3
-ollama pull jetelain/Qwen3.6-35B-A3B:i3-code
+# Option B: Maximum Generation Speed (UD-Q4_K_XL - ~90 tokens/s)
+ollama pull jetelain/Qwen3.6-35B-A3B:q4
+ollama pull jetelain/Qwen3.6-35B-A3B:q4-code
 
 # Option C: Recommended Low VRAM Agentic Model (Flint 40B-A2.5B)
 # - UD-Q4_K_XL: Balanced speed (~64 tokens/s, 11-13 GB VRAM / 11-13 GB RAM)
@@ -92,10 +92,6 @@ curl http://localhost:11435/api/create -H "Content-Type: application/json" -d '{
 *Measurements gathered using [`benchmark.py`](benchmark.md).*
 
 ```
-Qwen 3.6 35B A3B (i3): [48k ── 64k ── 80k ── 96k ── 112k ── 128k ── 160k] ── 192k ──── 256k
-                       ~109 - 122 tokens/s (Prompt: 1030 - 1175 t/s, Draft Acc: 82-96%)   (98.5 t/s)
-                       ▲ Max 100% GPU VRAM: 48k     ▲ Recommended Alias: 160k            ▲ Max (≥ 20 t/s): 256k+
-
 Qwen 3.6 35B A3B (q4): [48k ── 64k ── 80k ── 96k ── 112k ── 128k ── 160k]
                        ~84 - 100 tokens/s (Prompt: 645 - 757 t/s, Draft Acc: 77-93%)
                        ▲ Partial Offload (22-25 CPU ovf) ▲ Tested up to 160k
