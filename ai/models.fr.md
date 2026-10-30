@@ -188,3 +188,31 @@ Les modèles ont été envoyés sur ollama.com, il n'est pas nécessaire de les 
 - `ollama push jetelain/Qwen3.8-27B`
 - `ollama push jetelain/Qwen3.8-27B:q8`
 - `ollama push jetelain/Qwen3.8-27B:i3`
+
+
+## Flint
+
+1. Récupérer les fichiers [Flint.txt](models/Flint/Flint.txt), [Flint-Q4.txt](models/Flint/Flint-Q4.txt) et [Flint-Q8.txt](models/Flint/Flint-Q8.txt)
+
+2. Télécharger les fichiers gguf de Unsloth
+- `curl -LO https://huggingface.co/unsloth/flint-GGUF/resolve/main/flint-UD-Q4_K_XL.gguf`
+- `curl -LO https://huggingface.co/unsloth/flint-GGUF/resolve/main/flint-Q8_0.gguf`
+
+3. Vérifier les gguf
+
+`sha256sum *.gguf`
+
+| Fichier                     | SHA256                                                           |
+|-----------------------------|------------------------------------------------------------------|
+| flint-UD-Q4_K_XL.gguf       | 63c2ecc461ca545134b670c660e76fa20f47240f8d39b6510bfd21c4dd6e072f |
+| flint-Q8_0.gguf             | 5df42b56859c7b5142228005d7d63c327ec9e34c99c72548016d805309a0d284 |
+
+4. Créer le modèle avec ollama
+- `ollama create jetelain/Flint -f Flint.txt`
+- `ollama create jetelain/Flint:q4 -f Flint-Q4.txt`
+- `ollama create jetelain/Flint:q8 -f Flint-Q8.txt`
+
+5. Publier le modèle
+- `ollama push jetelain/Flint`
+- `ollama push jetelain/Flint:q4`
+- `ollama push jetelain/Flint:q8`

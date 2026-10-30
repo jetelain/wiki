@@ -13,6 +13,9 @@ ollama pull jetelain/Qwen3.6-35B-A3B:code
 
 # Dense Model: Alibaba Qwen 3.8 27B (Unsloth Dynamic Q4)
 ollama pull jetelain/Qwen3.8-27B
+
+# Agentic MoE Model: Recursive Flint (Unsloth Dynamic Q8)
+ollama pull jetelain/Flint:q8
 ```
 
 ## Aliases with optimal context length
@@ -44,6 +47,15 @@ curl http://localhost:11434/api/create -d '{
     "num_ctx": 262144
   }
 }'
+
+# 256k context: Flint Q8 maximum precision alias (~45 t/s, 100% unified VRAM)
+curl http://localhost:11434/api/create -d '{
+  "model": "Flint",
+  "from": "jetelain/Flint:q8",
+  "parameters": {
+    "num_ctx": 262144
+  }
+}'
 ```
 
 ## Benchmark results (Tokens / second)
@@ -54,6 +66,14 @@ curl http://localhost:11434/api/create -d '{
 Qwen 3.6 35B A3B (Q8): [48k ── 64k ── 80k ── 96k ── 112k ── 128k ── 160k ── 192k ── 224k ── 256k]
                        100% Unified VRAM (~64 - 74 t/s, Prompt: 87 - 104 t/s, Draft Acc: 73 - 91%)
                        ▲ 100% VRAM across entire 256k context window (39.5 GB to 44.3 GB)
+
+Flint (40B A2.5B Q4):  [48k ── 64k ── 80k ── 96k ── 112k ── 128k ── 160k ── 192k ── 224k ── 256k]
+                       100% Unified VRAM (~53 - 54 t/s, Prompt: 128 - 146 t/s)
+                       ▲ 100% VRAM across entire 256k context window (~23.7 GB to 24.3 GB)
+
+Flint (40B A2.5B Q8):  [48k ── 64k ── 80k ── 96k ── 112k ── 128k ── 160k ── 192k ── 224k ── 256k]
+                       100% Unified VRAM (~43 - 48 t/s, Prompt: 105 - 130 t/s)
+                       ▲ 100% VRAM across entire 256k context window (~39.3 GB to 39.5 GB)
 
 Qwen 3.8 27B (Q4):     [48k ── 64k ── 80k ── 96k ── 112k ── 128k ── 160k ── 192k ── 224k ── 256k]
                        100% Unified VRAM (~23 - 26 t/s, Prompt: 60 - 75 t/s, Draft Acc: 76 - 88%)
@@ -85,7 +105,49 @@ On the GMKtec Evo-X2 AI Mini-PC, the 40.0 GB Q8 model weights fit entirely insid
 
 *Key finding: Qwen3.6-35B-A3B Q8 achieves a remarkable ~65 to 74 tokens/second generation throughput across the entire context range up to 256k tokens. Memory usage reaches only 44.3 GB at 256k context, leaving ~28 GB of VRAM unused. With near-lossless 8-bit precision and high MTP draft acceptance (73% - 91%), this is the optimal flagship model for the server.*
 
-#### 2. Qwen3.8-27B (UD-Q4_K_XL, 18.5 GB, MTP Draft=2)
+#### 2. Flint 40B-A2.5B (UD-Q4_K_XL, 23.3 GB)
+
+*Architecture: 49 layers (2 dense + 47 MoE), 256 experts with 6 active per token plus 1 shared expert (~2.5B active params).*
+
+Flint is designed specifically for coding agents, featuring lightweight active parameter routing (~2.5B active parameters). On the GMKtec Evo-X2 Mini-PC, the entire 23.3 GB Q4 model and its context reside 100% in unified GPU VRAM across all context lengths. It delivers a fast and completely uniform generation rate of **~53 to 54 tokens/s** and prompt ingestion of **~128 to 146 tokens/s** up to 256k context.
+
+| Context Size | GPU Offload | Total VRAM Used | Prompt Eval Speed | Generation Speed | MTP Acceptance Rate |
+|---|---|---|---|---|---|
+| **48k (49152)** | **100% Unified VRAM** | 23.73 GB | 139.1 t/s | **53.7 t/s** | N/A |
+| **64k (65536)** | **100% Unified VRAM** | 23.79 GB | 138.3 t/s | **53.4 t/s** | N/A |
+| **80k (81920)** | **100% Unified VRAM** | 23.86 GB | 145.8 t/s | **54.4 t/s** | N/A |
+| **96k (98304)** | **100% Unified VRAM** | 23.92 GB | 143.5 t/s | **54.0 t/s** | N/A |
+| **112k (114688)**| **100% Unified VRAM** | 23.98 GB | 128.0 t/s | **53.2 t/s** | N/A |
+| **128k (131072)**| **100% Unified VRAM** | 24.04 GB | 141.1 t/s | **53.9 t/s** | N/A |
+| **160k (163840)**| **100% Unified VRAM** | 24.17 GB | 143.2 t/s | **53.4 t/s** | N/A |
+| **192k (196608)**| **100% Unified VRAM** | 24.29 GB | 137.5 t/s | **53.6 t/s** | N/A |
+| **224k (229376)**| **100% Unified VRAM** | 23.75 GB | 144.6 t/s | **53.6 t/s** | N/A |
+| **256k (262144)**| **100% Unified VRAM** | 23.81 GB | 143.6 t/s | **53.6 t/s** | N/A |
+
+*Key finding: Flint UD-Q4_K_XL consumes only ~23.8 GB VRAM at 256k context while sustaining ~53.6 tokens/second flat. It provides an ultra-lightweight, high-speed agent model footprint on unified memory servers.*
+
+#### 3. Flint 40B-A2.5B (Q8_0, 39.4 GB)
+
+*Architecture: 49 layers (2 dense + 47 MoE), 256 experts with 6 active per token plus 1 shared expert (~2.5B active params).*
+
+With full 8-bit precision, Flint Q8 occupies ~39.4 GB in the 72 GB ROCm VRAM allocation. It sustains **~43 to 48 tokens/s** generation throughput and ~105 to 130 tokens/s prompt evaluation throughput across the full 256k context window with 100% GPU offload.
+
+| Context Size | GPU Offload | Total VRAM Used | Prompt Eval Speed | Generation Speed | MTP Acceptance Rate |
+|---|---|---|---|---|---|
+| **48k (49152)** | **100% Unified VRAM** | 39.46 GB | 125.7 t/s | **43.7 t/s** | N/A |
+| **64k (65536)** | **100% Unified VRAM** | 39.32 GB | 105.4 t/s | **43.3 t/s** | N/A |
+| **80k (81920)** | **100% Unified VRAM** | 39.33 GB | 128.5 t/s | **44.6 t/s** | N/A |
+| **96k (98304)** | **100% Unified VRAM** | 39.35 GB | 129.2 t/s | **47.7 t/s** | N/A |
+| **112k (114688)**| **100% Unified VRAM** | 39.36 GB | 122.2 t/s | **47.9 t/s** | N/A |
+| **128k (131072)**| **100% Unified VRAM** | 39.38 GB | 130.5 t/s | **48.0 t/s** | N/A |
+| **160k (163840)**| **100% Unified VRAM** | 39.41 GB | 121.9 t/s | **38.9 t/s** | N/A |
+| **192k (196608)**| **100% Unified VRAM** | 39.44 GB | 122.0 t/s | **48.1 t/s** | N/A |
+| **224k (229376)**| **100% Unified VRAM** | 39.47 GB | 123.1 t/s | **42.7 t/s** | N/A |
+| **256k (262144)**| **100% Unified VRAM** | 39.50 GB | 124.4 t/s | **44.5 t/s** | N/A |
+
+*Key finding: Flint Q8 delivers near-lossless 8-bit precision at ~44 tokens/s all the way to 256k context while leaving >32 GB of VRAM pool free on the server.*
+
+#### 4. Qwen3.8-27B (UD-Q4_K_XL, 18.5 GB, MTP Draft=2)
 
 *Architecture: 65 layers, 4 KV heads, head dim 5120 embedding.*
 
@@ -108,9 +170,11 @@ While dense 27B models suffer severe memory bandwidth bottlenecks on standard co
 
 ---
 
-### 3. Hardware Comparison Summary (at 64k & 256k Context)
+### 5. Hardware Comparison Summary (at 64k & 256k Context)
 
 | Model & Quantization | File Size | Memory (64k / 256k) | Gen Speed (64k / 256k) | Prompt Speed (64k / 256k) | Evaluation Summary |
 |---|---|---|---|---|---|
 | **Qwen3.6-35B-A3B UD-Q8_K_XL** | 40.0 GB | 40.0 GB / 44.3 GB | **72.0 t/s / 73.1 t/s** | **100.1 t/s / 100.5 t/s** | **Flagship MoE**: Ultra-fast, near-lossless 8-bit precision, sustains ~70 t/s up to 256k context. |
+| **Flint (40B-A2.5B) UD-Q4_K_XL** | 23.3 GB | 23.8 GB / 23.8 GB | **53.4 t/s / 53.6 t/s** | **138.3 t/s / 143.6 t/s** | **Low-VRAM Agent Model**: Exceptionally fast prompt ingestion (~140 t/s) and flat ~54 t/s generation to 256k. |
+| **Flint (40B-A2.5B) Q8_0** | 39.4 GB | 39.3 GB / 39.5 GB | **43.3 t/s / 44.5 t/s** | **105.4 t/s / 124.4 t/s** | **High Precision Agent Model**: Near-lossless 8-bit precision, solid ~44 t/s flat up to 256k context. |
 | **Qwen3.8-27B UD-Q4_K_XL** | 18.5 GB | 23.1 GB / 35.2 GB | **25.7 t/s / 24.5 t/s** | **62.8 t/s / 70.0 t/s** | **Flagship Dense**: Solid ~25 t/s throughput up to 256k context with no PCIe penalty. |

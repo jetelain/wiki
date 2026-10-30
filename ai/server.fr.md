@@ -46,7 +46,7 @@ sudo nano /etc/modprobe.d/amdttm.conf
 ```
 
 Le contenu du fichier dépend de la quantité de mémoire que vous souhaitez accorder au GPU (prévoir au minimum 44 Go)
-- Pour autoriser 44 Go (idéal pour les machines à 64 Go) : 44 * 1024 * 1024 / 4, spécifier `11534336` (pages de 4k)
+- Pour autoriser 56 Go (idéal pour les machines à 64 Go) : 56 * 1024 * 1024 / 4, spécifier `14680064` (pages de 4k)
 - Pour autoriser 72 Go (idéal pour les machines à 96 Go) : 72 * 1024 * 1024 / 4, spécifier `18874368` (pages de 4k)
 - Pour autoriser 96 Go (idéal pour les machines à 128 Go) : 96 * 1024 * 1024 / 4, spécifier `25165824` (pages de 4k)
 

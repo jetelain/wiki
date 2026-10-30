@@ -16,6 +16,12 @@ ollama pull jetelain/Qwen3.6-35B-A3B:code
 ollama pull jetelain/Qwen3.6-35B-A3B:i3
 ollama pull jetelain/Qwen3.6-35B-A3B:i3-code
 
+# Option C: Recommended Low VRAM Agentic Model (Flint 40B-A2.5B)
+# - UD-Q4_K_XL: Balanced speed (~64 tokens/s, 11-13 GB VRAM / 11-13 GB RAM)
+ollama pull jetelain/Flint:q4
+# - Q8_0: Maximum coding quality (~45 tokens/s, 11-13 GB VRAM / 27-29 GB RAM)
+ollama pull jetelain/Flint:q8
+
 # Dense Model: Full GPU offload up to 48k context
 ollama pull jetelain/Qwen3.8-27B:iq3
 ```
@@ -36,6 +42,24 @@ curl http://localhost:11435/api/create -H "Content-Type: application/json" -d '{
 curl http://localhost:11435/api/create -H "Content-Type: application/json" -d '{
   "model": "Qwen3.6-35B-A3B-Code",
   "from": "jetelain/Qwen3.6-35B-A3B:code",
+  "parameters": {
+    "num_ctx": 163840
+  }
+}'
+
+# 160k context: Flint recommended low VRAM alias for coding agents (~63 t/s, 11-13 GB VRAM / 11-13 GB RAM)
+curl http://localhost:11435/api/create -H "Content-Type: application/json" -d '{
+  "model": "Flint",
+  "from": "jetelain/Flint:q4",
+  "parameters": {
+    "num_ctx": 163840
+  }
+}'
+
+# 160k context: Flint high precision coding alias (~45 t/s, 11-13 GB VRAM / 27-29 GB RAM)
+curl http://localhost:11435/api/create -H "Content-Type: application/json" -d '{
+  "model": "Flint-Q8",
+  "from": "jetelain/Flint:q8",
   "parameters": {
     "num_ctx": 163840
   }
@@ -79,6 +103,14 @@ Qwen 3.6 35B A3B (q4): [48k ── 64k ── 80k ── 96k ── 112k ── 
 Qwen 3.6 35B A3B (q8): [48k ── 64k ── 80k ── 96k ── 112k ── 128k ── 160k]
                        ~54 - 59 tokens/s (Prompt: 329 - 367 t/s, Draft Acc: 79-91%)
                        ▲ Partial Offload (31-33 CPU ovf) ▲ Recommended Alias: 160k (Highest Quality)
+
+Flint (40B A2.5B q4):  [48k ── 64k ── 80k ── 96k ── 112k ── 128k ── 160k]
+                       ~61 - 66 tokens/s (Prompt: 54 - 63 t/s, 50/50 layers)
+                       ▲ Partial Offload (11-13 GB VRAM / 11-13 GB RAM) ▲ Recommended Low-VRAM: 160k
+
+Flint (40B A2.5B q8):  [48k ── 64k ── 80k ── 96k ── 112k ── 128k ── 160k]
+                       ~41 - 46 tokens/s (Prompt: 52 - 62 t/s, 50/50 layers)
+                       ▲ Partial Offload (11-13 GB VRAM / 27-29 GB RAM) ▲ Maximum Precision Coding: 160k
 
 Qwen 3.8 27B (i3 No MTP): [24k ── 32k ── 48k] ──────────── 56k ───────────── 64k ──────── 72k ─── 80k
                           100% GPU (~40.0 - 40.4 t/s)    (23.1 t/s)        (14.7 t/s)   (18.7 t/s) (20.1 t/s)
@@ -165,14 +197,51 @@ Because Qwen3.6-35B-A3B is a Sparse Mixture-of-Experts (MoE) model activating on
 
 *Key finding: Because Qwen3.8-27B is a dense model, running even 1-3 layers on CPU creates a memory bus bottleneck that drops performance below 20 t/s at 64k context. However, with 100% GPU offload (at 48k context without MTP or 24k context with MTP), it achieves 40.0 t/s and 77.1 t/s respectively.*
 
-#### 3. Quantization Format Comparison (at 48k Context)
+#### 3. Flint 40B-A2.5B (UD-Q4_K_XL, 23.3 GB)
+
+*Architecture: 49 layers (2 dense + 47 MoE), 256 experts with 6 active per token plus 1 shared expert (~2.5B active params).*
+
+Flint is designed specifically for coding agents, featuring lightweight active parameter routing (~2.5B active parameters). On the RTX 4080 16GB desktop, it offloads all 50/50 layers with approximately 11.3–12.8 GB in GPU VRAM and 10.9–12.8 GB in DDR5 host RAM. It maintains a rock-solid **~61 to 66 tokens/s** generation throughput and ~54 to 63 t/s prompt evaluation throughput across the entire context window up to 160k.
+
+| Context Size | GPU Offload | Host Memory (CUDA_Host) | Peak VRAM | Prompt Eval Speed | Generation Speed | MTP Acceptance Rate |
+|---|---|---|---|---|---|---|
+| **48k (49152)** | 54% GPU / 46% CPU (50/50 layers) | 10.88 GB | 12.82 GB | 63.4 t/s | **64.3 t/s** | N/A |
+| **64k (65536)** | 53% GPU / 47% CPU (50/50 layers) | 11.07 GB | 12.68 GB | 53.7 t/s | **63.9 t/s** | N/A |
+| **80k (81920)** | 52% GPU / 48% CPU (50/50 layers) | 11.37 GB | 12.40 GB | 57.6 t/s | **66.4 t/s** | N/A |
+| **96k (98304)** | 52% GPU / 48% CPU (50/50 layers) | 11.55 GB | 12.27 GB | 59.2 t/s | **64.8 t/s** | N/A |
+| **112k (114688)**| 50% GPU / 50% CPU (50/50 layers) | 11.85 GB | 12.03 GB | 58.6 t/s | **63.9 t/s** | N/A |
+| **128k (131072)**| 49% GPU / 51% CPU (50/50 layers) | 12.18 GB | 11.81 GB | 60.6 t/s | **61.2 t/s** | N/A |
+| **160k (163840)**| 47% GPU / 53% CPU (50/50 layers) | 12.79 GB | 11.28 GB | 54.8 t/s | **63.0 t/s** | N/A |
+
+*Key finding: Flint (UD-Q4_K_XL) delivers remarkably uniform performance (~64 tokens/s) across all context sizes from 48k to 160k with zero degradation. With its high Terminal-Bench 2.1 coding score (54.9%) and low VRAM footprint, Flint is our new recommended model for low VRAM agentic workflows.*
+
+#### 4. Flint 40B-A2.5B (Q8_0, 39.4 GB)
+
+*Architecture: 49 layers (2 dense + 47 MoE), 256 experts with 6 active per token plus 1 shared expert (~2.5B active params).*
+
+For users prioritizing maximum coding quality and reasoning accuracy, the 8-bit precision model (`jetelain/Flint:q8`) runs with all 50/50 layers offloaded across GPU VRAM (11.2–12.9 GB) and DDR5 host RAM (26.9–28.9 GB). Despite the 39.4 GB model size, the lightweight ~2.5B active parameter routing allows token generation to sustain **~41 to 46 tokens/s** and prompt ingestion of **~52 to 62 tokens/s** flat across all context sizes up to 160k.
+
+| Context Size | GPU Offload | Host Memory (CUDA_Host) | Peak VRAM | Prompt Eval Speed | Generation Speed | MTP Acceptance Rate |
+|---|---|---|---|---|---|---|
+| **48k (49152)** | 32% GPU / 68% CPU (50/50 layers) | 26.93 GB | 12.94 GB | 62.4 t/s | **44.8 t/s** | N/A |
+| **64k (65536)** | 32% GPU / 68% CPU (50/50 layers) | 27.22 GB | 12.68 GB | 62.5 t/s | **46.3 t/s** | N/A |
+| **80k (81920)** | 31% GPU / 69% CPU (50/50 layers) | 27.50 GB | 12.42 GB | 58.6 t/s | **44.0 t/s** | N/A |
+| **96k (98304)** | 30% GPU / 70% CPU (50/50 layers) | 27.78 GB | 12.19 GB | 61.6 t/s | **44.8 t/s** | N/A |
+| **112k (114688)**| 30% GPU / 70% CPU (50/50 layers) | 28.06 GB | 11.93 GB | 52.2 t/s | **40.8 t/s** | N/A |
+| **128k (131072)**| 29% GPU / 71% CPU (50/50 layers) | 28.34 GB | 11.67 GB | 58.4 t/s | **43.9 t/s** | N/A |
+| **160k (163840)**| 28% GPU / 72% CPU (50/50 layers) | 28.91 GB | 11.23 GB | 58.3 t/s | **46.4 t/s** | N/A |
+
+*Key finding: Flint Q8 delivers near-lossless 8-bit precision on a standard 16GB GPU at an impressive ~45 tokens/second flat all the way to 160k context, making it an outstanding choice when coding quality is the primary objective.*
+
+#### 5. Quantization Format Comparison (at 48k Context)
 
 | Model & Quantization | File Size | GPU Offload | Generation Speed | Prompt Speed | Evaluation Summary |
 |---|---|---|---|---|---|
+| **Flint (40B-A2.5B) UD-Q4_K_XL** | 23.3 GB | 12.82 GB VRAM (50/50 layers) | **64.3 t/s** | 63.4 t/s | **Recommended Low-VRAM Agent Model**: Superb balance, ~64 t/s flat up to 160k context. |
+| **Flint (40B-A2.5B) Q8_0** | 39.4 GB | 12.94 GB VRAM (50/50 layers) | **44.8 t/s** | 62.4 t/s | **High Precision Coding Model**: Near-lossless 8-bit quality at ~45 t/s flat up to 160k context. |
 | **Qwen3.6-35B-A3B UD-IQ3_S** | 14.3 GB | **42/42 (100%)** | **118.5 t/s** | **1,083.6 t/s** | **Max Speed**: Blazing fast, fits entirely in 16GB VRAM budget. |
 | **Qwen3.6-35B-A3B UD-Q4_K_XL** | 21.3 GB | ~10.5 GB VRAM (22 CPU ovf) | **100.5 t/s** | 757.0 t/s | Excellent balance, runs >84 t/s up to 160k context. |
 | **Qwen3.6-35B-A3B UD-Q8_K_XL** | 36.4 GB | ~10.0 GB VRAM (31 CPU ovf) | **42.5 - 59.4 t/s** | 333.1 - 367.4 t/s | **Max Precision (Recommended)**: Near-lossless FP16 quality at ~58 t/s at 160k. |
 | **Qwen3.8-27B UD-IQ3_S** | 11.2 GB | **66/66 (100%)** | **40.0 t/s** | **1,021.8 t/s** | **Optimal for 27B**: 100% GPU offload up to 48k context. |
 | **Qwen3.8-27B UD-Q4_K_XL** | 16.4 GB | 44/66 (22 on CPU) | 10.1 t/s | 596.7 t/s | Fails ≥ 20 t/s target (22 layers on CPU). |
 | **Qwen3.8-27B UD-Q8_K_XL** | 29.3 GB | ~25/66 (41 on CPU) | ~3 - 4 t/s | ~200 t/s | Severe memory bandwidth stall on CPU. |
-

@@ -45,7 +45,7 @@ sudo nano /etc/modprobe.d/amdttm.conf
 ```
 
 The file content depends on how much memory you want to allocate to the GPU (plan for a minimum of 44 GB):
-- To allow 44 GB (ideal for 64 GB machines) : 44 * 1024 * 1024 / 4, specify `11534336` (4k pages)
+- To allow 56 GB (ideal for 64 GB machines) : 56 * 1024 * 1024 / 4, specify `14680064` (4k pages)
 - To allow 72 GB (ideal for 96 GB machines) : 72 * 1024 * 1024 / 4, specify `18874368` (4k pages)
 - To allow 96 GB (ideal for 128 GB machines) : 96 * 1024 * 1024 / 4, specify `25165824` (4k pages)
 
