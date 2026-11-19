@@ -46,13 +46,13 @@ sudo nano /etc/modprobe.d/amdttm.conf
 
 The file content depends on how much memory you want to allocate to the GPU (plan for a minimum of 44 GB):
 - To allow 56 GB (ideal for 64 GB machines) : 56 * 1024 * 1024 / 4, specify `14680064` (4k pages)
-- To allow 72 GB (ideal for 96 GB machines) : 72 * 1024 * 1024 / 4, specify `18874368` (4k pages)
-- To allow 96 GB (ideal for 128 GB machines) : 96 * 1024 * 1024 / 4, specify `25165824` (4k pages)
+- To allow 88 GB (ideal for 96 GB machines) : 88 * 1024 * 1024 / 4, specify `23068672` (4k pages)
+- To allow 120 GB (ideal for 128 GB machines) : 120 * 1024 * 1024 / 4, specify `31457280` (4k pages)
 
-For example for 72 GB :
+For example for 88 GB :
 ```
-options amdttm pages_limit=18874368
-options amdttm page_pool_size=18874368
+options amdttm pages_limit=23068672
+options amdttm page_pool_size=23068672
 ```
 
 **Apply settings and reboot** :
@@ -77,7 +77,7 @@ sudo usermod -aG docker $LOGNAME
 curl -fsSL https://ollama.com/install.sh | sh
 ```
 
-2. **Modify the systemd service to expose the API and increase the context window** :
+2. **Modify the systemd service to expose the API and configure concurrency** :
 Create or edit the override file with :
 ```bash
 sudo systemctl edit ollama
@@ -87,9 +87,10 @@ Insert the following content :
 [Service]
 Environment="OLLAMA_HOST=0.0.0.0:11434"
 Environment="OLLAMA_KEEP_ALIVE=-1"
+Environment="OLLAMA_NUM_PARALLEL=1"
 ```
 
-Expose Ollama on the local network, and enable keep-alive mode indefinitely (to limit wait times related to cold model startup).
+Expose Ollama on the local network, enable keep-alive mode indefinitely (to limit wait times related to cold model startup), and limit parallel slots to `1` (Ollama 0.40.15+ allocates full KV cache per parallel slot on hybrid recurrent/vision GGUF models, so `OLLAMA_NUM_PARALLEL=1` prevents OOM kills at 256k context and leaves enough memory for large models like `Ornith-1.5-122b`).
 
 3. **Reload and restart the service** :
 ```bash
@@ -98,7 +99,7 @@ sudo systemctl restart ollama.service
 
 ## 🔹 Step 6 : LLM Model Download
 
-1. **Download Qwen3.6 and Gemma models via Ollama** :
+1. **Download models via Ollama** :
 
 ```bash
 ollama pull jetelain/Qwen3.6-35B-A3B
@@ -106,6 +107,9 @@ ollama pull jetelain/Qwen3.6-35B-A3B:code
 ollama pull jetelain/Gemma-4-26B-A4B
 ollama pull jetelain/Qwen3.8-27B
 ollama pull jetelain/Gemma-4-31B
+ollama pull jetelain/Flint:q8
+# Requires >= 88 GB VRAM allocation (96 GB+ unified memory)
+ollama pull jetelain/Ornith-1.5-122b
 ```
 
 2. **Add aliases with configuration adapted to each model** :
@@ -143,6 +147,23 @@ curl http://localhost:11434/api/create -d '{
 curl http://localhost:11434/api/create -d '{
   "model": "Gemma-4-31B",
   "from": "jetelain/Gemma-4-31B"
+}'
+
+curl http://localhost:11434/api/create -d '{
+  "model": "Flint",
+  "from": "jetelain/Flint:q8",
+  "parameters": {
+    "num_ctx": 262144
+  }
+}'
+
+# Requires >= 88 GB VRAM allocation and OLLAMA_NUM_PARALLEL=1
+curl http://localhost:11434/api/create -d '{
+  "model": "Ornith-1.5-122b",
+  "from": "jetelain/Ornith-1.5-122b",
+  "parameters": {
+    "num_ctx": 262144
+  }
 }'
 ```
 

@@ -158,7 +158,7 @@ Models have been uploaded to ollama.com, there's no need to recreate them. This 
 
 ## Qwen3.8 27B
 
-1. Retrieve the [Qwen3.8-27B.txt](models/Qwen3.8-27B/Qwen3.8-27B.txt) file
+1. Retrieve the [Qwen3.8-27B.txt](models/Qwen3.8-27B/Qwen3.8-27B.txt), [Qwen3.8-27B-Q8.txt](models/Qwen3.8-27B/Qwen3.8-27B-Q8.txt) and [Qwen3.8-27B-I3.txt](models/Qwen3.8-27B/Qwen3.8-27B-I3.txt) files
 
 2. Download Unsloth gguf files
 - `curl -LO https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/resolve/main/mmproj-BF16.gguf`
@@ -172,7 +172,7 @@ Models have been uploaded to ollama.com, there's no need to recreate them. This 
 
 | File                               | SHA256                                                           |
 |------------------------------------|------------------------------------------------------------------|
-| Qwen3.8-27B-UD-Q4_K_XL.gguf        | 3f227079003add2511437e5b1e94812e363385225bf6a9b47b0054a72bc8b01e |
+| Qwen3.8-27B-UD-Q4_K_XL.gguf        | 2a5f3565f39cf885103da591182c1266da64745737b42b452fd3e675369f1211 |
 | Qwen3.8-27B-UD-Q8_K_XL.gguf        | af36ecb6b5db1407953345b746c14ac93f0657dda413910b4348683a2d990377 |
 | Qwen3.8-27B-UD-IQ3_S.gguf          | d847e2c1e4aa276e4b7b8e9ad7628050e61e165d49ab995407bc36677a6f3864 |
 | mmproj-BF16.gguf                   | 83ee4f4f205fa514161778c41df1ea14144faa0f713510893b63c2395f5c2d53 |
@@ -215,3 +215,31 @@ Models have been uploaded to ollama.com, there's no need to recreate them. This 
 - `ollama push jetelain/Flint`
 - `ollama push jetelain/Flint:q4`
 - `ollama push jetelain/Flint:q8`
+
+
+## Ornith 1.5 122B
+
+1. Retrieve the [Ornith-1.5-122b.txt](models/Ornith-1.5/Ornith-1.5-122b.txt) file
+
+2. Download Unsloth gguf files
+- `curl -LO https://huggingface.co/unsloth/Ornith-1.5-122B-GGUF/resolve/main/UD-Q4_K_XL/Ornith-1.5-122B-UD-Q4_K_XL-00001-of-00003.gguf`
+- `curl -LO https://huggingface.co/unsloth/Ornith-1.5-122B-GGUF/resolve/main/UD-Q4_K_XL/Ornith-1.5-122B-UD-Q4_K_XL-00002-of-00003.gguf`
+- `curl -LO https://huggingface.co/unsloth/Ornith-1.5-122B-GGUF/resolve/main/UD-Q4_K_XL/Ornith-1.5-122B-UD-Q4_K_XL-00003-of-00003.gguf`
+- `curl -LO https://huggingface.co/unsloth/Ornith-1.5-122B-GGUF/resolve/main/mmproj-BF16.gguf`
+
+3. Verify the gguf files
+
+`sha256sum *.gguf`
+
+| File                                           | SHA256                                                           |
+|------------------------------------------------|------------------------------------------------------------------|
+| Ornith-1.5-122B-UD-Q4_K_XL-00001-of-00003.gguf | 7159d31a6a6ce5528500b490880383844c3c9b21fcdaad94e66c9e65233ff359 |
+| Ornith-1.5-122B-UD-Q4_K_XL-00002-of-00003.gguf | e66952128394bb4c75554c7e10a12a8b63dd1c7f049d876a02885a946e30c1c3 |
+| Ornith-1.5-122B-UD-Q4_K_XL-00003-of-00003.gguf | 21325ec18a9e3210eeffada0fc327a25a79171918f1d04f8f0a06b61866ac9ba |
+| mmproj-BF16.gguf                               | a5ff159216cd31b8f0c034cae37fb875b6480bd96c62433b6a4109f6ed273904 |
+
+4. Create the model with ollama
+- `ollama create jetelain/Ornith-1.5-122b -f Ornith-1.5-122b.txt`
+
+5. Publish the model
+- `ollama push jetelain/Ornith-1.5-122b`

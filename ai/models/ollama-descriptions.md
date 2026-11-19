@@ -11,7 +11,8 @@ This document contains copy-paste ready descriptions for [ollama.com](https://ol
 | **Entry / Laptop (8 GB VRAM)** | 8 GB GPU + 32–64 GB RAM | `jetelain/Qwen3.5-4B:latest` (Q4 MTP)<br>`jetelain/Qwen3.5-4B:q6` (Q6 MTP)<br>`jetelain/Qwen3.6-35B-A3B:q4`<br>`jetelain/Qwen3.6-35B-A3B:latest` (Q8) | ~112 t/s (4B Q4)<br>~43 t/s (4B Q6)<br>~35 t/s (35B q4)<br>~23 t/s (35B Q8) | 78k (100% GPU)<br>128k (4B Q6 MTP)<br>160k–192k (q4)<br>112k (Q8) |
 | **Midrange / Desktop (16 GB VRAM)** | 16 GB GPU + 64 GB RAM | `jetelain/Qwen3.6-35B-A3B:q4`<br>`jetelain/Qwen3.6-35B-A3B:latest` (Q8)<br>`jetelain/Qwen3.8-27B:i3`<br>`jetelain/Qwen3.5-9B:latest` | ~90–100 t/s (35B q4)<br>~58 t/s (35B Q8)<br>~40–77 t/s (27B i3)<br>~65 t/s (9B) | 160k (q4 / Q8)<br>48k (100% GPU)<br>160k+ (100% GPU) |
 | **High-End Enthusiast (24 GB VRAM)** | 24 GB GPU (RTX 3090/4090) | `jetelain/Qwen3.6-35B-A3B:latest` (Q8)<br>`jetelain/Qwen3.8-27B:latest` (Q4)<br>`jetelain/Gemma-4-31B:latest` | ~70–85 t/s<br>~35–45 t/s<br>~40–50 t/s | 64k–128k<br>64k<br>64k |
-| **Unified Memory Server / Mac (64–96 GB+)** | 72–96 GB LPDDR5X / Unified | `jetelain/Qwen3.6-35B-A3B:code` (Q8)<br>`jetelain/Qwen3.8-27B:latest` (Q4)<br>`jetelain/Gemma-4-26B-A4B:latest` (Q8) | ~70–74 t/s (35B Q8)<br>~25 t/s (27B Q4)<br>~50 t/s (Gemma Q8) | **256k** (100% VRAM)<br>**256k** (100% VRAM)<br>128k+ |
+| **Unified Memory Server / Mac (64–96 GB+)** | 56–88 GB VRAM (64–96 GB Unified) | `jetelain/Qwen3.6-35B-A3B:code` (Q8)<br>`jetelain/Flint:q8` (Q8)<br>`jetelain/Qwen3.8-27B:latest` (Q4)<br>`jetelain/Gemma-4-26B-A4B:latest` (Q8) | ~70–74 t/s (35B Q8)<br>~43–48 t/s (Flint Q8)<br>~23–26 t/s (27B Q4)<br>~50 t/s (Gemma Q8) | **256k** (100% VRAM)<br>**256k** (100% VRAM)<br>**256k** (100% VRAM)<br>128k+ |
+| **High-Memory Unified Server / Mac (96–128 GB+)** | 88–120 GB VRAM (96–128 GB+ Unified) | `jetelain/Ornith-1.5-122b:latest` (Q4 MTP) | ~22–31 t/s (122B Q4) | **256k** (100% VRAM, `-np 1`) |
 
 ---
 
@@ -178,7 +179,7 @@ ollama run jetelain/Qwen3.8-27B
 ### 2. Hardware Recommendations
 - **16 GB VRAM GPUs**: Use `:i3`. Achieves **100% GPU offload** up to 48k context at **~40 tokens/s**, or up to **~77 tokens/s** with MTP speculative decoding at 24k context.
 - **24 GB VRAM (RTX 3090 / 4090)**: Use `:latest` (Q4). Fits entirely in VRAM for standard context lengths.
-- **Unified Memory (64–96 GB / AMD Strix Halo / Apple Silicon)**: Use `:latest` (Q4) or `:q8`. Delivers a rock-solid **~24–26 tokens/s** across the entire **256k context window** without PCIe bandwidth drops.
+- **Unified Memory (64–96 GB / AMD Strix Halo / Apple Silicon)**: Use `:latest` (Q4) or `:q8`. Delivers a rock-solid **~23–26 tokens/s** across the entire **256k context window** (`34.7 GB` VRAM at 256k with `OLLAMA_NUM_PARALLEL=1`) without PCIe bandwidth drops.
 
 ### 3. 💡 Hardware Alias Tip (Zero Disk Overhead)
 Lock in the exact context size suitable for your hardware without copying files:
@@ -532,6 +533,63 @@ curl http://localhost:11434/api/create -d '{
 curl http://localhost:11434/api/create -d '{
   "model": "Flint",
   "from": "jetelain/Flint:q8",
+  "parameters": {
+    "num_ctx": 262144
+  }
+}'
+```
+````
+
+---
+
+# 9. Family: `jetelain/Ornith-1.5-122b`
+
+### Ollama Model Card Description (`jetelain/Ornith-1.5-122b`)
+
+````markdown
+# Ornith 1.5 122B (Unsloth Dynamic 3.0 Q4, MTP & Vision)
+
+**Ornith-1.5-122B** from Ornith AI is a 122B-class Mixture-of-Experts foundation model featuring **124.6 billion total parameters (~10B active per token, 8 of 256 routed experts)** on a hybrid `qwen35moe` architecture, trained via end-to-end self-improvement for frontier coding, agentic workflows, and deep reasoning.
+
+Packaged with **Unsloth Dynamic 3.0 Quantization (`UD-Q4_K_XL`)**, native **Multi-Token Prediction (`draft_num_predict: 3`)**, and **Multimodal Vision (`mmproj-BF16`)**.
+
+## 🚀 Key Highlights
+
+- **Sparse Hybrid MoE (124.6B total / ~10B active)**: 49 layers (36 SSM/recurrent + 12 full-attention + 1 MTP) with 8 of 256 experts active per token, delivering frontier coding and reasoning intelligence at ~10B active parameter inference speed.
+- **Unsloth Dynamic 3.0 (`UD-Q4_K_XL`)**: 80.6 GB total footprint (79.7 GB across 3 split GGUF shards + 0.91 GB `mmproj-BF16`), retaining higher precision on critical attention and routing matrices over standard Q4.
+- **Native MTP Speculative Decoding (`draft_num_predict: 3`)**: Integrated multi-token prediction head (36%–61% measured draft acceptance rate) boosting generation throughput up to ~31 t/s.
+- **Compact Hybrid KV Cache**: 2-KV-head `qwen35moe` design uses only ~6.5 GiB of KV cache plus ~0.6 GiB recurrent state at the full **262,144** native context limit.
+- **Vision & Embedded Chat Template**: Bundled with `mmproj-BF16` and uses the embedded GGUF Jinja chat template (`gguf_chat_template`) with native thinking traces, structured tool calling, and multimodal vision support.
+- **Coding-Optimized Defaults**: Configured for precise coding and agentic workflows (`num_ctx: 131072`, `temperature: 0.6`, `top_p: 0.95`, `top_k: 20`, `min_p: 0`, `presence_penalty: 0`, `repeat_penalty: 1`).
+
+## 📦 Tags & Variants
+
+| Tag | Quantization | Size | Default Context | Target Use Case |
+|---|---|---|---|---|
+| `latest` | UD-Q4_K_XL | 80.6 GB | 128k (`131072`) | Frontier coding, reasoning & agentic workflows (temp 0.6, MTP draft=3, vision) |
+
+## 💡 Usage Recommendations
+
+### 1. Fast CLI Run
+```bash
+ollama run jetelain/Ornith-1.5-122b
+```
+
+For general non-coding chat, Unsloth recommends `temperature: 1.0` and `presence_penalty: 1.5`.
+
+### 2. Hardware Recommendations
+- **96 GB Unified Memory (AMD Strix Halo / Apple Silicon 96 GB)**: Configure at least **88 GB VRAM** (e.g., `options amdttm pages_limit=23068672` on Ubuntu/ROCm) and `OLLAMA_NUM_PARALLEL=1`. Runs **100% in unified GPU VRAM (50/50 layers)** up to **256k context** (`76.6 GB` at 48k → `82.0 GB` at 256k), delivering **~22–31 tokens/s** generation and **~66–76 tokens/s** prompt evaluation without CPU offload.
+- **128 GB+ Unified Memory / Multi-GPU (96 GB+ VRAM)**: Fits comfortably 100% in VRAM up to 256k context with headroom for concurrent workloads.
+- **64 GB Systems**: Not recommended — model weights alone exceed 75 GiB and will spill heavily to CPU RAM or swap.
+
+### 3. 💡 Hardware Alias Tip (Zero Disk Overhead)
+Create a clean local alias locked at the full 256k native context window without duplicating weights:
+
+```bash
+# On 96 GB+ Unified Memory Servers with >= 88 GB VRAM and OLLAMA_NUM_PARALLEL=1 (256k context at ~22-31 t/s):
+curl http://localhost:11434/api/create -d '{
+  "model": "Ornith-1.5-122b",
+  "from": "jetelain/Ornith-1.5-122b",
   "parameters": {
     "num_ctx": 262144
   }
