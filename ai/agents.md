@@ -13,11 +13,13 @@ f(conversation = list of messages) -> next message
 ```
 
 - It predicts the most likely next message in a conversation — this is why running a model is called **inference**.
+- **An LLM is stateless:** it has no built-in memory between calls. On every single call, the **entire conversation** must be sent to the LLM.
+- **Non-determinism:** running the exact same conversation twice can produce slightly different paths or outputs.
 - The **context** (context window) is the largest conversation the LLM can handle. It must fit both the entire conversation history and the newly predicted message.
 - From the LLM's point of view, everything is text represented as **tokens**.
   - A token is a numeric ID specific to the model's tokenizer (the mapping between text and tokens varies by model family).
   - A typical token is roughly 3 to 4 characters.
-- Technically, on every single call, the **entire conversation** is sent to the LLM.
+  - Under the hood, the LLM predicts one **token** at a time until a special stop token marks the end of the message.
 
 ---
 
@@ -43,7 +45,7 @@ The **harness** is a classic computer program that calls the LLM over a standard
 
 - It sends the conversation to the LLM.
 - If the predicted message contains **tool calls**, the harness executes them, appends a new message containing the tool results to the conversation, and calls the LLM again.
-- This loop repeats until the LLM responds with a final message that ends its turn.
+- This loop repeats until the LLM responds with a final message (no tool calls) that ends its turn.
 
 ```mermaid
 sequenceDiagram
@@ -73,36 +75,39 @@ Tools can be **built into** the harness or exposed by external applications thro
 
 - Technically, a tool is anything that accepts **JSON** as input and returns **text** that is fed back to the LLM as an answer.
 - Typical examples: `file_read` (sometimes `read`), `bash`, or any domain-specific operation.
+- **Accessing large knowledge bases (Search / RAG):** an agent does not "know" your codebase or company wiki by magic — it simply calls search tools (`grep`, file search, or semantic/vector search) to pull relevant excerpts into the conversation.
 
 ### Security and validation
 
 - **Security risks start with tools.** Because an LLM is probabilistic, it can make mistakes (wrong predictions) and request tool calls that wipe or exfiltrate data.
+- **Prompt injection:** because everything is just text to the LLM, malicious instructions hidden inside a file, webpage, or email returned by a tool can hijack the agent's next tool call.
 - Tool calls must be **strictly validated**, **carefully scoped**, and general-purpose shells/terminals must be **isolated** (sandboxed).
 - **Human validation per tool call is impractical:** an agent can trigger more than 1 tool call per second. Instead, human validation should focus on reviewing the **final result** before applying changes permanently.
 
 ---
 
-## 5. Skills
-
-**Skills** are Markdown files that a model can load on demand to obtain detailed instructions or reference information on a specific topic.
-
-- Technically, a skill is backed by a tool that loads the Markdown file from its name, for example:
-
-```json
-load_skill { "name": "project-management" }
-```
-
-- Usually, the model receives the list of available skills in its initial message so it knows what expertise it can load when needed.
-
----
-
-## 6. System prompt
+## 5. System prompt
 
 The **system prompt** is the first message in the conversation, placed before the first user message.
 
 - It gives the LLM a **persona** and general instructions on how to carry out its tasks.
 - It typically contains the list of available **tools** and **skills**.
-- **Context budget trade-off:** the more instructions, tools, and skills you include in the system prompt, the more context is consumed upfront — leaving less room for the actual conversation.
+- **Context budget trade-off:** the more instructions, tools, and skills you include upfront in the system prompt, the more context is consumed before the conversation even starts — leaving less room for the actual task.
+
+---
+
+## 6. Skills
+
+**Skills** solve the system-prompt bloat problem by loading instructions **on demand** instead of putting everything upfront.
+
+- Skills are Markdown files that a model can load when needed to obtain detailed instructions or reference information on a specific topic.
+- Technically, a skill is backed by a tool that loads the Markdown file from its name, for example:
+
+```text
+load_skill { "name": "project-management" }
+```
+
+- Usually, the system prompt only lists the names and short descriptions of available skills so the model knows what expertise it can load when relevant.
 
 ---
 
@@ -113,8 +118,8 @@ An **AI agent** is not just an LLM; it is the combination of five pieces working
 - **LLM**: the brain
 - **Harness**: the host / orchestrator ("man in the middle")
 - **Tool set**: the eyes, hands, and actuators
-- **Skills**: on-demand domain instructions
 - **System prompt**: the persona, rules, and initial capabilities
+- **Skills**: on-demand domain instructions
 
 ```mermaid
 flowchart LR
@@ -128,12 +133,12 @@ flowchart LR
 ### Measuring performance with benchmarks
 
 - Agent quality is measured using **benchmarks**: the agent starts from a defined initial situation and its final output is scored (usually by a deterministic check).
-- Because the system is probabilistic, changing any single piece (model, prompt, tool, or skill) can have a huge effect — or none at all.
+- Because the system is probabilistic and non-deterministic, changing any single piece (model, prompt, tool, or skill) can have a huge effect — or none at all.
 - It is very hard to anticipate the impact of a change in advance. The only reliable method is to **re-run the benchmark** and check whether the results are better and/or faster.
 
 ---
 
-## 8. Specialized agents
+## 8. Specialized agents and sub-agents
 
 Building a single "do-everything" agent equipped with every imaginable tool and skill is not viable:
 
@@ -145,14 +150,20 @@ Instead, we create **specialized agents** for distinct task categories (e.g., co
 - Each agent gets a focused persona.
 - Each agent receives only the **tools** and **skills** relevant to its role, keeping context lean and behavior reliable.
 
+### Sub-agents (demystifying "multi-agent systems")
+
+- A "multi-agent system" is often just a main agent calling a tool that launches **another harness loop** (a **sub-agent**) with its own system prompt, specialized tools, and a fresh context window.
+- Once the sub-agent finishes its subtask, it returns only a concise summary to the main agent — preventing noisy intermediate steps and tool outputs from polluting the main conversation's context.
+
 ---
 
 ## 9. Typical harness features
 
-- **Memory:** a tool allowing the agent to "take notes" and read them back later, either later in the same conversation or in future conversations.
-- **Context compaction:** when a conversation approaches the context window limit, older messages are summarized using the LLM.
+- **Memory:** a tool allowing the agent to "take notes" and read them back later, either later in the same conversation or in future conversations (bridging the LLM's statelessness).
+- **Context rot:** even before hitting the hard context window limit, reasoning quality degrades as noisy tool outputs and dead ends accumulate.
+- **Context compaction:** when a conversation grows too large or approaches the context limit, older messages are summarized using the LLM.
   - The **system prompt** and the **initial user message** are always preserved.
-  - Not everything is sent or kept verbatim: chains of thought and tool calls/results are usually truncated to reduce **prefill cost**.
+  - Not everything is sent or kept verbatim: chains of thought and tool calls/results are usually truncated to reduce **prefill cost** and keep the context clean.
 
 ---
 
@@ -173,5 +184,43 @@ flowchart LR
 
 ### Why this matters in practice
 
-- Ingesting **100k tokens** takes roughly **~10 minutes** on a consumer-grade GPU, compared to **less than 1 minute** on an enterprise-grade GPU.
+- **Agent loops cost much more than chat:** a 20-step agent task makes 20 LLM calls with a growing conversation (quadratic input token growth without caching), making KV/prompt caching critical for both latency and cost.
+- **Prefix invalidation:** because caching matches from the *beginning* of the conversation, changing anything early (such as inserting a live timestamp into the system prompt, or rewriting history during compaction) breaks the prefix match and forces full re-ingestion.
+- **Hardware gap:** depending on model size and hardware, ingesting **100k tokens** can take **several minutes (up to ~10 minutes)** on a consumer-grade GPU, compared to **seconds / under 1 minute** on an enterprise-grade GPU.
 - That is why **compacting** a conversation that has been idle for a few hours is so important: once its KV cache has been evicted, a smaller, compacted conversation will answer much faster and consume far less GPU compute.
+
+---
+
+## 11. Workflows vs. Agents (when *not* to use an agent)
+
+- Not every AI problem needs an autonomous agent loop.
+- **Workflows:** if the steps are fixed and predictable, a classic deterministic program making targeted LLM calls is **faster, cheaper, safer, and more reliable**.
+- **Agents:** reserve agent loops for open-ended tasks where the exact sequence of steps cannot be hardcoded in advance and must adapt to intermediate tool results.
+
+---
+
+## Advanced concepts
+
+### 12. Temperature
+
+- In Section 1, we noted that an LLM is non-deterministic — that is not strictly true.
+- An LLM can behave like a **pure function** and consistently return the exact same output when **temperature = 0** (assuming identical runtime conditions).
+- **Temperature** is the randomness factor applied during token selection.
+- Setting `temperature = 0` forces the model to always pick the most probable next token, which can trap it in a **local optimum** far from the best overall answer it is capable of generating.
+  - *Analogy:* to reach the highest summit of a mountain chain, you should not stop at the first peak where you can no longer climb higher — you may need to descend into a valley first to reach the true highest summit.
+- In practice, reasoning and coding models can degrade or get stuck in repetition loops at `temperature = 0`, so agents typically use a low non-zero temperature (or the model's recommended default).
+
+### 13. Distillation
+
+- **Distillation** uses a very capable (frontier) model to generate "ideal conversations" in order to train a smaller model (from scratch or from an existing base model).
+- Typical workflow: gather real cases (scraped from the Internet, or extracted from internal GitLab repositories and documentation), ask a frontier model to solve them, rework and curate the conversations (potentially using the frontier model itself to improve them), and run training.
+- **Extremely costly:** requires huge volumes of data/conversations and massive amounts of GPU time.
+- **Terms-of-service warning:** most frontier model providers explicitly prohibit using their outputs to train competing models — always double-check that this usage is allowed.
+
+### 14. Fine-tuning and Reinforcement Training
+
+- Similar in spirit to distillation, but at a **much smaller scale**, adjusting an existing model's weights so it behaves more reliably as expected:
+  - **Supervised Fine-Tuning (SFT):** you hand-craft (or generate with a capable-enough model) a relatively small dataset of "ideal conversations" tailored to your own tooling and business cases so the model learns to imitate them.
+  - **Reinforcement Training (RL):** you let the agent attempt tasks on its own, score the outcome with a deterministic verifier or benchmark (e.g., unit tests), and reinforce the trajectories that succeeded.
+- **Realistic scope:** this will **not** make the model fully aware of all your internal knowledge, but it will significantly improve how reliably it uses your tools and procedures.
+- **Relatively cheap:** requires a small dataset and only a few hours of GPU compute.

@@ -13,11 +13,13 @@ f(conversation = liste de messages) -> message suivant
 ```
 
 - C'est un système capable de prédire le message le plus probable dans une conversation — c'est pourquoi son exécution s'appelle l'**inférence**.
+- **Un LLM est sans état (*stateless*) :** il ne conserve aucune mémoire intégrée entre deux appels. À chaque appel, **toute la conversation** doit lui être renvoyée.
+- **Non-déterminisme :** exécuter exactement la même conversation deux fois peut produire des chemins ou des résultats légèrement différents.
 - Le **contexte** (fenêtre de contexte) correspond à la plus grande conversation que le LLM peut traiter. Il doit pouvoir contenir l'intégralité de l'historique de la conversation ainsi que le message prédit.
 - Du point de vue du LLM, tout est texte représenté sous forme de **tokens**.
   - Un token est un identifiant numérique propre au tokenizer du modèle (la transformation texte ↔ tokens est spécifique à chaque famille de modèles).
   - Un token typique représente environ 3 à 4 caractères.
-- D'un point de vue technique, à chaque appel, **toute la conversation** est renvoyée au LLM.
+  - Sous le capot, le LLM prédit un **token** à la fois jusqu'à ce qu'un token d'arrêt marque la fin du message.
 
 ---
 
@@ -43,7 +45,7 @@ Le **harness** est un programme informatique classique qui appelle le LLM via un
 
 - Il envoie la conversation au LLM.
 - Lorsque le message prédit par le LLM contient des **appels d'outils**, le harness exécute ces appels, ajoute un nouveau message contenant les résultats des outils dans la conversation, puis rappelle le LLM.
-- Cette boucle continue jusqu'à ce que le LLM réponde par un message final marquant la fin de son tour.
+- Cette boucle continue jusqu'à ce que le LLM réponde par un message final (sans appel d'outil) marquant la fin de son tour.
 
 ```mermaid
 sequenceDiagram
@@ -73,36 +75,39 @@ Les outils peuvent être **intégrés** au harness ou fournis par des applicatio
 
 - Techniquement, un outil est tout composant qui accepte du **JSON** en entrée et renvoie du **texte** qui sera fourni en réponse au LLM.
 - Exemples typiques : `file_read` (parfois `read`), `bash`, ou tout outil métier spécifique.
+- **Accéder à de grandes bases de connaissances (Recherche / RAG) :** un agent ne « connaît » pas une base de code ou un wiki d'entreprise par magie — il appelle simplement des outils de recherche (`grep`, recherche de fichiers ou recherche sémantique/vectorielle) pour injecter les extraits pertinents dans la conversation.
 
 ### Sécurité et validation
 
 - **Les risques de sécurité commencent avec les outils.** Comme le LLM est probabiliste, il peut se tromper (mauvaise prédiction) et demander des appels d'outils susceptibles d'effacer ou d'exfiltrer des données.
+- **Injection de prompt (*prompt injection*) :** comme tout n'est que texte pour le LLM, des instructions malveillantes dissimulées dans un fichier, une page web ou un e-mail retourné par un outil peuvent détourner le prochain appel d'outil de l'agent.
 - Les appels d'outils doivent être **strictement validés**, **soigneusement limités** (principe du moindre privilège), et tout shell/terminal générique doit être **isolé** (sandbox).
 - **Demander une validation humaine à chaque appel d'outil n'est pas viable en pratique :** un LLM peut effectuer plus d'un appel d'outil par seconde. La validation humaine doit porter sur le **résultat final**, avant de l'appliquer définitivement.
 
 ---
 
-## 5. Les compétences (skills)
-
-Les **skills** sont des fichiers Markdown qu'un modèle peut charger à la demande pour obtenir des instructions détaillées ou des informations sur un sujet précis.
-
-- Techniquement, il s'agit d'un outil permettant de charger le fichier Markdown à partir du nom de la compétence, par exemple :
-
-```json
-load_skill { "name": "project-management" }
-```
-
-- Habituellement, le modèle reçoit dans son message initial la liste des skills qu'il peut charger afin de savoir quelles ressources sont disponibles.
-
----
-
-## 6. Le system prompt
+## 5. Le system prompt
 
 Le **system prompt** est le tout premier message de la conversation, placé avant le premier message de l'utilisateur.
 
 - Il donne au LLM un **rôle** (*persona*) et des instructions générales sur la façon d'accomplir ses tâches.
 - Il contient généralement la liste des **outils** et des **skills** disponibles.
-- **Compromis sur le contexte :** plus on ajoute d'instructions, d'outils et de skills, plus on consomme de contexte dès le départ, ce qui réduit d'autant la taille maximale de la conversation.
+- **Compromis sur le contexte :** plus on ajoute d'instructions, d'outils et de skills dès le départ dans le system prompt, plus on consomme de contexte avant même le début de l'échange — ce qui réduit d'autant la place restante pour la tâche réelle.
+
+---
+
+## 6. Les compétences (skills)
+
+Les **skills** résolvent le problème de surcharge du system prompt en permettant de charger des instructions **à la demande** plutôt que tout inclure dès le départ.
+
+- Les skills sont des fichiers Markdown qu'un modèle peut charger lorsqu'il en a besoin pour obtenir des instructions détaillées ou des informations de référence sur un sujet précis.
+- Techniquement, un skill s'appuie sur un outil permettant de charger le fichier Markdown à partir de son nom, par exemple :
+
+```text
+load_skill { "name": "project-management" }
+```
+
+- Habituellement, le system prompt ne liste que les noms et courtes descriptions des skills disponibles afin que le modèle sache quelles ressources charger au moment opportun.
 
 ---
 
@@ -113,8 +118,8 @@ Au final, un **agent IA** est la combinaison de cinq éléments :
 - Un **LLM** : le cerveau
 - Un **harness** : l'hôte / l'orchestrateur (« l'homme du milieu »)
 - Un **jeu d'outils** : les yeux, les mains, etc.
-- Des **skills** : des guides d'instructions à la demande
 - Un **system prompt** : le rôle, les règles et les capacités initiales
+- Des **skills** : des guides d'instructions à la demande
 
 ```mermaid
 flowchart LR
@@ -128,12 +133,12 @@ flowchart LR
 ### Mesurer la performance avec des benchmarks
 
 - Pour mesurer l'efficacité d'un agent, on utilise des **benchmarks** : l'agent reçoit une situation initiale et son résultat est évalué (généralement par un système déterministe).
-- Comme il s'agit d'un système probabiliste, modifier un seul élément de la combinaison peut avoir un effet majeur — ou aucun effet.
+- Comme il s'agit d'un système probabiliste et non déterministe, modifier un seul élément de la combinaison (modèle, prompt, outil ou skill) peut avoir un effet majeur — ou aucun effet.
 - Il est très difficile d'anticiper l'impact d'un changement. La seule méthode fiable consiste à **relancer le benchmark** et vérifier si le résultat est meilleur et/ou plus rapide.
 
 ---
 
-## 8. Des agents spécialisés
+## 8. Agents spécialisés et sous-agents
 
 Il n'est pas viable de créer un agent unique doté de tous les outils et de tous les skills imaginables :
 
@@ -145,20 +150,26 @@ C'est pourquoi il faut créer **différents agents spécialisés** selon les cat
 - Chaque agent dispose d'un rôle précis.
 - Il ne reçoit que les **skills** et les **outils** adaptés, ce qui évite toute confusion du modèle.
 
+### Sous-agents (démystifier les « systèmes multi-agents »)
+
+- Un « système multi-agent » n'est souvent qu'un agent principal qui appelle un outil lançant **une autre boucle de harness** (un **sous-agent**) doté de son propre system prompt, de ses outils spécialisés et d'une fenêtre de contexte vierge.
+- Une fois sa sous-tâche terminée, le sous-agent ne renvoie qu'un résumé concis à l'agent principal — ce qui évite de polluer le contexte principal avec des étapes intermédiaires et des sorties d'outils volumineuses.
+
 ---
 
 ## 9. Fonctionnalités typiques
 
-- **Mémoire :** un outil classique du harness permet à l'agent de « prendre des notes » qu'il pourra relire plus tard (dans la même conversation ou lors d'une autre conversation).
-- **Compaction du contexte :** lorsque la conversation approche de la limite de contexte, les anciens messages sont résumés à l'aide du LLM.
+- **Mémoire :** un outil classique du harness permet à l'agent de « prendre des notes » qu'il pourra relire plus tard (dans la même conversation ou lors d'une autre conversation), compensant ainsi l'absence d'état du LLM.
+- **Dégradation du contexte (*context rot*) :** bien avant d'atteindre la limite maximale de la fenêtre de contexte, la qualité du raisonnement diminue à mesure que les sorties d'outils bruyantes et les impasses s'accumulent.
+- **Compaction du contexte :** lorsque la conversation devient trop longue ou approche de la limite de contexte, les anciens messages sont résumés à l'aide du LLM.
   - Le **system prompt** et le **message initial de l'utilisateur** sont toujours conservés.
-  - Tout n'est pas renvoyé ou gardé tel quel : les chaînes de pensée ainsi que les appels d'outils et leurs résultats sont généralement tronqués pour réduire le coût de pré-remplissage (*prefill*).
+  - Tout n'est pas renvoyé ou gardé tel quel : les chaînes de pensée ainsi que les appels d'outils et leurs résultats sont généralement tronqués pour réduire le coût de pré-remplissage (*prefill*) et garder un contexte propre.
 
 ---
 
 ## 10. Qu'est-ce que le cache de tokens (KV Cache) ?
 
-On parle en réalité du **KV Cache** (*Key-Value Cache*).
+On parle en réalité du **KV Cache** (*Key-Value Cache*) au sein du serveur d'inférence.
 
 - Pour prédire le message suivant, le modèle devrait normalement rejouer toute la conversation token par token afin de reconstruire son état interne (KV) avant de générer la suite — ce qui serait extrêmement lent et coûteux.
 - Pour éviter cela, une partie de la **mémoire GPU** est réservée à un ou plusieurs KV caches.
@@ -173,5 +184,43 @@ flowchart LR
 
 ### Impact concret
 
-- Un GPU grand public met environ **~10 minutes** pour ingérer **100k tokens**, contre **moins d'une minute** pour un GPU de gamme entreprise.
+- **Les boucles d'agent coûtent bien plus cher qu'un simple chat :** une tâche en 20 étapes effectue 20 appels au LLM avec une conversation qui grandit à chaque tour (croissance quadratique des tokens en entrée sans cache), ce qui rend le KV/prompt cache essentiel pour la latence et le coût.
+- **Invalidation du préfixe :** comme le cache s'aligne depuis le *début* de la conversation, modifier un élément au début (par ex. insérer une date/heure dynamique dans le system prompt, ou réécrire l'historique lors d'une compaction) casse la correspondance de préfixe et oblige à tout ré-ingérer.
+- **Écart matériel :** selon la taille du modèle et le matériel, ingérer **100k tokens** peut prendre **plusieurs minutes (jusqu'à ~10 minutes)** sur un GPU grand public, contre **quelques secondes / moins d'une minute** sur un GPU de gamme entreprise.
 - C'est pour cette raison qu'il est important de **compacter** une conversation restée inactive pendant quelques heures : si son cache a été évincé, une conversation plus courte répondra plus vite et consommera moins de calcul GPU.
+
+---
+
+## 11. Workflows vs Agents (quand ne *pas* utiliser un agent)
+
+- Tous les problèmes d'IA ne nécessitent pas une boucle agentique autonome.
+- **Workflows :** si les étapes sont fixes et prévisibles, un programme déterministe classique effectuant des appels ciblés au LLM sera **plus rapide, moins coûteux, plus sûr et plus fiable**.
+- **Agents :** réservez les boucles d'agents aux tâches ouvertes dont l'enchaînement exact des étapes ne peut pas être codé à l'avance et doit s'adapter aux résultats intermédiaires des outils.
+
+---
+
+## Concepts avancés
+
+### 12. La température
+
+- Dans la section 1, nous avons indiqué qu'un LLM est non déterministe — ce n'est pas tout à fait exact.
+- Un LLM peut se comporter comme une **fonction pure** et renvoyer systématiquement le même résultat lorsque la **température vaut 0** (à conditions d'exécution identiques).
+- La **température** représente le facteur d'aléa introduit lors du choix des tokens dans les calculs du LLM.
+- Fixer `temperature = 0` conduit le modèle à choisir systématiquement la suite la plus « probable », mais cela peut le bloquer dans un **optimum local**, parfois très éloigné de la meilleure réponse qu'il est capable de produire.
+  - *Analogie :* pour atteindre le plus haut sommet d'une chaîne de montagnes, il ne faut pas s'arrêter au premier pic où l'on ne peut plus monter — il faut parfois redescendre dans la vallée pour rejoindre le véritable sommet.
+- En pratique, les modèles de raisonnement et de code peuvent perdre en qualité ou boucler sur des répétitions à `temperature = 0` ; les agents utilisent donc généralement une température faible mais non nulle (ou la valeur par défaut recommandée par le modèle).
+
+### 13. La distillation
+
+- La **distillation** consiste à utiliser un modèle très performant (modèle *frontier*) pour générer des « conversations idéales » afin d'entraîner un modèle plus petit (à partir de zéro ou depuis un modèle de base existant).
+- Démarche typique : récupérer des cas concrets (collectés sur Internet, ou issus d'un GitLab et d'une documentation internes), demander à un modèle *frontier* de résoudre le problème, retravailler et affiner les conversations (éventuellement à l'aide du modèle *frontier* lui-même), puis lancer l'entraînement.
+- **Extrêmement coûteux :** nécessite énormément de données et de conversations, ainsi qu'un temps GPU considérable.
+- **Attention aux licences :** la plupart des fournisseurs de modèles *frontier* interdisent cet usage dans leurs conditions d'utilisation — vérifiez toujours que cette pratique est autorisée.
+
+### 14. Fine-tuning et entraînement par renforcement
+
+- Le principe ressemble à la distillation, mais à une **échelle nettement plus réduite**, en ajustant les poids d'un modèle existant pour qu'il adopte plus fiablement le comportement attendu :
+  - **Fine-tuning supervisé (*Supervised Fine-Tuning* / SFT) :** vous rédigez à la main (ou générez à l'aide d'un modèle suffisamment capable) un jeu de données relativement petit de « conversations idéales » adaptées à vos outils et à vos cas métier afin que le modèle apprenne à les imiter.
+  - **Entraînement par renforcement (*Reinforcement Training* / RL) :** vous laissez l'agent tenter les tâches par lui-même, vous évaluez le résultat avec un vérificateur ou un benchmark déterministe (par ex. des tests unitaires), et vous renforcez les trajectoires qui ont réussi.
+- **Portée réaliste :** cela ne rendra **pas** le modèle omniscient sur vos connaissances internes, mais cela l'aidera nettement à mieux utiliser vos outils et à suivre vos procédures.
+- **Relativement abordable :** un petit jeu de données et quelques heures de GPU suffisent.
