@@ -1,0 +1,1720 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Démystifier les agents IA</title>
+  <style>
+    :root {
+      --bg-outer: #060913;
+      --bg-stage: #0b1020;
+      --bg-card: #131b31;
+      --bg-card-alt: #18223d;
+      --bg-code: #090e1c;
+      --border: rgba(148, 163, 184, 0.18);
+      --border-strong: rgba(148, 163, 184, 0.32);
+      --text-main: #edf2ff;
+      --text-muted: #9fb0d1;
+      --text-dim: #7386ab;
+      --accent: #6366f1;
+      --accent-soft: rgba(99, 102, 241, 0.16);
+      --cyan: #22d3ee;
+      --cyan-soft: rgba(34, 211, 238, 0.14);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.14);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.14);
+      --rose: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.15);
+      --violet: #a78bfa;
+      --violet-soft: rgba(167, 139, 250, 0.15);
+      --shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "Cascadia Code", "JetBrains Mono", "Fira Code", Consolas, monospace;
+    }
+
+    html[data-theme="light"] {
+      --bg-outer: #e2e8f0;
+      --bg-stage: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-alt: #f1f5f9;
+      --bg-code: #0f172a;
+      --border: rgba(15, 23, 42, 0.12);
+      --border-strong: rgba(15, 23, 42, 0.24);
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-dim: #64748b;
+      --accent: #4f46e5;
+      --accent-soft: rgba(79, 70, 229, 0.10);
+      --cyan: #0891b2;
+      --cyan-soft: rgba(8, 145, 178, 0.10);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.10);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.12);
+      --rose: #e11d48;
+      --rose-soft: rgba(225, 29, 72, 0.10);
+      --violet: #7c3aed;
+      --violet-soft: rgba(124, 58, 237, 0.10);
+      --shadow: 0 20px 50px rgba(15, 23, 42, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-outer);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    .deck-viewport {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .stage-scaler {
+      position: relative;
+      width: 1280px;
+      height: 720px;
+      transform-origin: center center;
+      flex-shrink: 0;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      width: 1280px;
+      height: 720px;
+      background: var(--bg-stage);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      padding: 58px 64px 54px;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(10px) scale(0.992);
+      transition: opacity 0.24s ease, transform 0.24s ease, visibility 0.24s ease;
+      overflow: hidden;
+    }
+
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0) scale(1);
+      z-index: 2;
+    }
+
+    /* Subtle radial ambient glow */
+    .slide::before {
+      content: "";
+      position: absolute;
+      inset: -120px -120px auto auto;
+      width: 480px;
+      height: 480px;
+      background: radial-gradient(circle, var(--accent-soft) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .slide > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Progress bar at very top of stage */
+    .progress-track {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: rgba(148, 163, 184, 0.12);
+      z-index: 20;
+      border-radius: 18px 18px 0 0;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 5%;
+      background: linear-gradient(90deg, var(--accent), var(--cyan));
+      transition: width 0.28s ease;
+    }
+
+    /* Header / Act badge */
+    .slide-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .act-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      background: var(--cyan-soft);
+      border: 1px solid rgba(34, 211, 238, 0.26);
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+
+    .act-badge.act-2 {
+      color: var(--accent);
+      background: var(--accent-soft);
+      border-color: rgba(99, 102, 241, 0.28);
+    }
+
+    .act-badge.act-3 {
+      color: var(--emerald);
+      background: var(--emerald-soft);
+      border-color: rgba(52, 211, 153, 0.28);
+    }
+
+    .act-badge.act-4 {
+      color: var(--amber);
+      background: var(--amber-soft);
+      border-color: rgba(251, 191, 36, 0.28);
+    }
+
+    .slide-num-pill {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--text-dim);
+    }
+
+    h1 {
+      font-size: 56px;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      font-weight: 800;
+      margin-bottom: 18px;
+    }
+
+    h2 {
+      font-size: 34px;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      font-weight: 750;
+      margin-bottom: 18px;
+    }
+
+    h3 {
+      font-size: 19px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    p {
+      font-size: 18px;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+
+    .lead {
+      font-size: 21px;
+      line-height: 1.48;
+      color: var(--text-muted);
+      max-width: 920px;
+    }
+
+    strong {
+      color: var(--text-main);
+      font-weight: 700;
+    }
+
+    em {
+      color: var(--cyan);
+      font-style: italic;
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      background: var(--accent-soft);
+      color: var(--text-main);
+      padding: 2px 7px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+
+    .code-block {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      line-height: 1.5;
+      background: var(--bg-code);
+      color: #e2e8f0;
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 16px 22px;
+      user-select: text;
+    }
+
+    /* Layout helpers */
+    .body-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 18px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .grid-2-wide {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 24px;
+      align-items: stretch;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .grid-2x2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card.accent { border-top: 3px solid var(--accent); }
+    .card.cyan { border-top: 3px solid var(--cyan); }
+    .card.emerald { border-top: 3px solid var(--emerald); }
+    .card.amber { border-top: 3px solid var(--amber); }
+    .card.rose { border-top: 3px solid var(--rose); }
+    .card.violet { border-top: 3px solid var(--violet); }
+
+    .card p, .card li {
+      font-size: 16.5px;
+      line-height: 1.46;
+      color: var(--text-muted);
+    }
+
+    ul.clean {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    ul.clean li {
+      position: relative;
+      padding-left: 20px;
+      font-size: 17px;
+      line-height: 1.46;
+      color: var(--text-muted);
+    }
+
+    ul.clean li::before {
+      content: "•";
+      position: absolute;
+      left: 2px;
+      color: var(--cyan);
+      font-weight: 900;
+    }
+
+    .callout {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 16px 20px;
+      border-radius: 12px;
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--accent);
+      font-size: 16.5px;
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+
+    .callout.warn {
+      border-left-color: var(--amber);
+      background: var(--amber-soft);
+    }
+
+    .callout.danger {
+      border-left-color: var(--rose);
+      background: var(--rose-soft);
+    }
+
+    .callout.good {
+      border-left-color: var(--emerald);
+      background: var(--emerald-soft);
+    }
+
+    .tag {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      width: fit-content;
+    }
+
+    .tag.cyan { background: var(--cyan-soft); color: var(--cyan); }
+    .tag.emerald { background: var(--emerald-soft); color: var(--emerald); }
+    .tag.amber { background: var(--amber-soft); color: var(--amber); }
+    .tag.rose { background: var(--rose-soft); color: var(--rose); }
+    .tag.violet { background: var(--violet-soft); color: var(--violet); }
+
+    /* Title slide */
+    .title-slide {
+      justify-content: center;
+      gap: 24px;
+      padding: 70px 76px;
+    }
+
+    .title-kicker {
+      font-size: 15px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--cyan);
+    }
+
+    .title-gradient {
+      background: linear-gradient(120deg, var(--text-main) 25%, var(--cyan) 70%, var(--accent) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .roadmap-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    .roadmap-pill {
+      text-align: left;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      cursor: pointer;
+      color: var(--text-main);
+      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+      font-family: inherit;
+    }
+
+    .roadmap-pill:hover {
+      transform: translateY(-3px);
+      border-color: var(--cyan);
+      background: var(--bg-card-alt);
+    }
+
+    .roadmap-pill .num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--cyan);
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .roadmap-pill .title {
+      font-size: 16px;
+      font-weight: 700;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .roadmap-pill .desc {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      line-height: 1.35;
+      display: block;
+    }
+
+    /* Visual context bar */
+    .ctx-bar-wrap {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 22px;
+    }
+
+    .ctx-bar {
+      display: flex;
+      height: 46px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+      margin-top: 10px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .ctx-seg {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 12px;
+      white-space: nowrap;
+    }
+
+    /* SVG helpers */
+    .svg-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .svg-box svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* Bottom floating controls */
+    .hud-controls {
+      position: fixed;
+      right: 18px;
+      bottom: 16px;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(11, 16, 32, 0.82);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      padding: 5px 8px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    html[data-theme="light"] .hud-controls {
+      background: rgba(255, 255, 255, 0.88);
+    }
+
+    .hud-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.15s ease;
+    }
+
+    .hud-btn:hover {
+      background: var(--accent-soft);
+    }
+
+    .hud-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    .hud-counter {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--text-muted);
+      padding: 0 6px;
+      min-width: 56px;
+      text-align: center;
+    }
+
+    .hud-hint {
+      position: fixed;
+      left: 18px;
+      bottom: 20px;
+      z-index: 35;
+      font-size: 12px;
+      color: var(--text-dim);
+      background: rgba(11, 16, 32, 0.6);
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+
+    html[data-theme="light"] .hud-hint {
+      background: rgba(255, 255, 255, 0.78);
+    }
+
+    /* Overview modal */
+    .overview-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(6, 9, 19, 0.92);
+      backdrop-filter: blur(12px);
+      display: none;
+      flex-direction: column;
+      padding: 28px 36px;
+      overflow-y: auto;
+    }
+
+    html[data-theme="light"] .overview-overlay {
+      background: rgba(241, 245, 249, 0.95);
+    }
+
+    .overview-overlay.open {
+      display: flex;
+    }
+
+    .overview-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 14px;
+    }
+
+    .ov-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      text-align: left;
+      cursor: pointer;
+      color: var(--text-main);
+      font-family: inherit;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ov-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--cyan);
+    }
+
+    .ov-card.current {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+
+    .ov-card .ov-meta {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    .ov-card .ov-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    /* Print / PDF export */
+    @media print {
+      @page {
+        size: 1280px 720px;
+        margin: 0;
+      }
+
+      html, body {
+        width: auto;
+        height: auto;
+        overflow: visible;
+        background: #ffffff;
+      }
+
+      .deck-viewport {
+        display: block;
+        width: auto;
+        height: auto;
+        overflow: visible;
+      }
+
+      .stage-scaler {
+        transform: none !important;
+        width: auto;
+        height: auto;
+      }
+
+      .slide {
+        position: relative !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+        transform: none !important;
+        page-break-after: always;
+        break-after: page;
+        border-radius: 0;
+        box-shadow: none;
+        margin: 0;
+      }
+
+      .progress-track,
+      .hud-controls,
+      .hud-hint,
+      .overview-overlay {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="deck-viewport" id="viewport">
+    <div class="stage-scaler" id="stage">
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+      <!-- SLIDE 1: TITRE -->
+      <section class="slide title-slide active" data-title="Démystifier les agents IA" data-act="Introduction">
+        <div class="title-kicker">Présentation technique &bull; IA générative</div>
+        <h1 class="title-gradient">Démystifier les agents IA</h1>
+        <p class="lead">
+          Ce qu'est réellement un agent IA, comment ses briques s'articulent entre elles, et ce qui se passe sous le capot lors d'une exécution.
+        </p>
+        <div class="roadmap-grid">
+          <button class="roadmap-pill" data-goto="2">
+            <span class="num">ACTE 1 &bull; SLIDES 2–5</span>
+            <span class="title">Sous le capot</span>
+            <span class="desc">LLM prédicteur, tokens, formatage spécial et boucle du harness.</span>
+          </button>
+          <button class="roadmap-pill" data-goto="6">
+            <span class="num">ACTE 2 &bull; SLIDES 6–11</span>
+            <span class="title">Les briques</span>
+            <span class="desc">Outils, sécurité, system prompt, skills, anatomie et mesure.</span>
+          </button>
+          <button class="roadmap-pill" data-goto="12">
+            <span class="num">ACTE 3 &bull; SLIDES 12–16</span>
+            <span class="title">Ingénierie &amp; coûts</span>
+            <span class="desc">Sous-agents, mémoire, compaction, KV Cache et workflows.</span>
+          </button>
+          <button class="roadmap-pill" data-goto="17">
+            <span class="num">ACTE 4 &bull; SLIDES 17–19</span>
+            <span class="title">Concepts avancés</span>
+            <span class="desc">Température, distillation, fine-tuning (SFT) et renforcement (RL).</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- SLIDE 2: 1. LLM PREDICTEUR -->
+      <section class="slide" data-title="1. Un LLM est un prédicteur de messages" data-act="Acte 1 · Sous le capot">
+        <div class="slide-header">
+          <span class="act-badge">Acte 1 &middot; Sous le capot</span>
+          <span class="slide-num-pill">02 / 19</span>
+        </div>
+        <h2>1. Un LLM est un prédicteur de messages</h2>
+        <div class="body-col">
+          <div class="code-block">f(conversation = liste de messages) &rarr; message suivant</div>
+          <div class="grid-3">
+            <div class="card cyan">
+              <span class="tag cyan">Inférence</span>
+              <h3>Prédiction probabiliste</h3>
+              <p>Le modèle calcule le message le plus probable pour poursuivre une conversation. C'est pourquoi son exécution s'appelle l'<strong>inférence</strong>.</p>
+            </div>
+            <div class="card accent">
+              <span class="tag">Sans état (stateless)</span>
+              <h3>Aucune mémoire intégrée</h3>
+              <p>Le LLM ne retient rien entre deux appels : à chaque requête, <strong>toute la conversation</strong> doit lui être renvoyée.</p>
+            </div>
+            <div class="card amber">
+              <span class="tag amber">Non-déterminisme</span>
+              <h3>Variabilité des sorties</h3>
+              <p>Exécuter exactement la même conversation deux fois peut produire des chemins de raisonnement ou des réponses légèrement différents.</p>
+            </div>
+          </div>
+          <div class="callout">
+            <strong>Idée clé :</strong> un LLM seul ne « discute » pas et n'agit pas — c'est une fonction purement textuelle appelée à la demande.
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 3: 1. CONTEXTE & TOKENS -->
+      <section class="slide" data-title="1. Fenêtre de contexte et tokens" data-act="Acte 1 · Sous le capot">
+        <div class="slide-header">
+          <span class="act-badge">Acte 1 &middot; Sous le capot</span>
+          <span class="slide-num-pill">03 / 19</span>
+        </div>
+        <h2>1. Fenêtre de contexte et tokens</h2>
+        <div class="body-col">
+          <div class="ctx-bar-wrap">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong>Fenêtre de contexte = capacité maximale du modèle</strong>
+              <span style="font-family:var(--font-mono);font-size:13.5px;color:var(--text-dim);">Entrée + Sortie &le; Contexte max</span>
+            </div>
+            <div class="ctx-bar">
+              <div class="ctx-seg" style="width:16%;background:var(--accent-soft);color:var(--accent);">System Prompt</div>
+              <div class="ctx-seg" style="width:46%;background:var(--cyan-soft);color:var(--cyan);">Historique (messages + résultats d'outils)</div>
+              <div class="ctx-seg" style="width:22%;background:var(--emerald-soft);color:var(--emerald);">Message prédit</div>
+              <div class="ctx-seg" style="width:16%;background:rgba(148,163,184,0.08);color:var(--text-dim);">Marge libre</div>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="card cyan">
+              <h3>Tout est texte, découpé en tokens</h3>
+              <ul class="clean">
+                <li>Un <strong>token</strong> est un identifiant numérique propre au tokenizer du modèle (spécifique à chaque famille).</li>
+                <li>Un token typique représente environ <strong>3 à 4 caractères</strong>.</li>
+                <li>Texte, JSON, code ou résultats d'outils : pour le LLM, tout passe par cette même séquence de tokens.</li>
+              </ul>
+            </div>
+            <div class="card accent">
+              <h3>Génération token par token</h3>
+              <ul class="clean">
+                <li>Sous le capot, le LLM ne génère pas un message d'un seul bloc : il prédit <strong>un token à la fois</strong>.</li>
+                <li>Chaque token généré est réinjecté pour prédire le suivant, jusqu'à ce qu'un <strong>token d'arrêt</strong> marque la fin du message.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 4: 2. FORMATAGE SPECIAL -->
+      <section class="slide" data-title="2. Formatage spécial pour les agents" data-act="Acte 1 · Sous le capot">
+        <div class="slide-header">
+          <span class="act-badge">Acte 1 &middot; Sous le capot</span>
+          <span class="slide-num-pill">04 / 19</span>
+        </div>
+        <h2>2. Les LLM sont entraînés avec un formatage spécial</h2>
+        <div class="body-col">
+          <p class="lead">Un message prédit par un LLM agentique peut contenir jusqu'à <strong>trois parties structurées</strong> :</p>
+          <div class="grid-3">
+            <div class="card violet">
+              <span class="tag violet">1. Raisonnement</span>
+              <h3>Chaîne de pensée</h3>
+              <p><em>Chain of thought</em> interne : le modèle décompose le problème et planifie sa prochaine étape avant de répondre.</p>
+            </div>
+            <div class="card emerald">
+              <span class="tag emerald">2. Réponse</span>
+              <h3>Message utilisateur</h3>
+              <p>Le texte destiné à l'utilisateur final pour expliquer, demander une précision ou livrer la réponse.</p>
+            </div>
+            <div class="card cyan">
+              <span class="tag cyan">3. Action (JSON)</span>
+              <h3>Appels d'outils</h3>
+              <p>Un ou plusieurs <em>tool calls</em> formatés en JSON demandant l'exécution d'actions externes.</p>
+            </div>
+          </div>
+          <div class="grid-3">
+            <div class="callout" style="grid-column:span 1;">
+              <div><strong>Historique complet :</strong> tous les messages prédits sont ajoutés à la conversation.</div>
+            </div>
+            <div class="callout warn" style="grid-column:span 1;">
+              <div><strong>Entraînement requis :</strong> tous les LLM ne savent pas être agentiques ; ils doivent y être entraînés.</div>
+            </div>
+            <div class="callout good" style="grid-column:span 1;">
+              <div><strong>Traduction de dialecte :</strong> <strong>vLLM</strong> ou <strong>Ollama</strong> traduisent le dialecte du modèle vers des API standards.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 5: 3. LE HARNESS -->
+      <section class="slide" data-title="3. Le harness (abusivement appelé agent)" data-act="Acte 1 · Sous le capot">
+        <div class="slide-header">
+          <span class="act-badge">Acte 1 &middot; Sous le capot</span>
+          <span class="slide-num-pill">05 / 19</span>
+        </div>
+        <h2>3. Le harness (abusivement appelé « agent »)</h2>
+        <div class="grid-2-wide" style="flex:1;align-items:center;">
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            <p class="lead" style="font-size:19px;">
+              Le <strong>harness</strong> est un programme informatique classique qui orchestre les appels au LLM via un protocole standard.
+            </p>
+            <div class="card accent">
+              <h3>Rôle d'hôte de la conversation</h3>
+              <ul class="clean">
+                <li>Il maintient la liste des messages et l'envoie au LLM.</li>
+                <li>Si le message prédit contient des <strong>appels d'outils</strong>, il les exécute localement ou à distance.</li>
+                <li>Il ajoute le résultat des outils dans la conversation et rappelle le LLM.</li>
+                <li><strong>Condition d'arrêt :</strong> la boucle s'arrête dès que le LLM répond sans appel d'outil (fin de tour).</li>
+              </ul>
+            </div>
+          </div>
+          <div class="svg-box" style="height:100%;">
+            <svg viewBox="0 0 560 410" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <marker id="arr-c" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#22d3ee"/>
+                </marker>
+                <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#a78bfa"/>
+                </marker>
+                <marker id="arr-e" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+                </marker>
+              </defs>
+              <!-- Actors -->
+              <rect x="16" y="16" width="110" height="36" rx="8" fill="rgba(99,102,241,0.18)" stroke="#6366f1"/>
+              <text x="71" y="39" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">Utilisateur</text>
+
+              <rect x="155" y="16" width="130" height="36" rx="8" fill="rgba(34,211,238,0.18)" stroke="#22d3ee"/>
+              <text x="220" y="39" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">Harness (Hôte)</text>
+
+              <rect x="315" y="16" width="105" height="36" rx="8" fill="rgba(167,139,250,0.18)" stroke="#a78bfa"/>
+              <text x="367" y="39" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">LLM</text>
+
+              <rect x="446" y="16" width="98" height="36" rx="8" fill="rgba(52,211,153,0.18)" stroke="#34d399"/>
+              <text x="495" y="39" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">Outil</text>
+
+              <!-- Lifelines -->
+              <line x1="71" y1="52" x2="71" y2="392" stroke="rgba(148,163,184,0.35)" stroke-dasharray="4 4"/>
+              <line x1="220" y1="52" x2="220" y2="392" stroke="rgba(148,163,184,0.35)" stroke-dasharray="4 4"/>
+              <line x1="367" y1="52" x2="367" y2="392" stroke="rgba(148,163,184,0.35)" stroke-dasharray="4 4"/>
+              <line x1="495" y1="52" x2="495" y2="392" stroke="rgba(148,163,184,0.35)" stroke-dasharray="4 4"/>
+
+              <!-- Initial prompt -->
+              <line x1="71" y1="84" x2="215" y2="84" stroke="#22d3ee" stroke-width="2" marker-end="url(#arr-c)"/>
+              <text x="143" y="76" text-anchor="middle" fill="currentColor" font-size="11.5">Demande initiale</text>
+
+              <!-- Loop box -->
+              <rect x="135" y="102" width="416" height="192" rx="10" fill="rgba(34,211,238,0.05)" stroke="rgba(34,211,238,0.45)" stroke-dasharray="6 4"/>
+              <text x="148" y="120" fill="#22d3ee" font-size="11" font-weight="700">BOUCLE TANT QU'IL Y A DES APPELS D'OUTILS</text>
+
+              <line x1="220" y1="146" x2="362" y2="146" stroke="#22d3ee" stroke-width="2" marker-end="url(#arr-c)"/>
+              <text x="293" y="138" text-anchor="middle" fill="currentColor" font-size="11.5">Toute la conversation</text>
+
+              <line x1="367" y1="184" x2="225" y2="184" stroke="#a78bfa" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr-a)"/>
+              <text x="293" y="176" text-anchor="middle" fill="currentColor" font-size="11.5">Réflexion + Tool call JSON</text>
+
+              <line x1="220" y1="222" x2="490" y2="222" stroke="#34d399" stroke-width="2" marker-end="url(#arr-e)"/>
+              <text x="355" y="214" text-anchor="middle" fill="currentColor" font-size="11.5">Exécute l'outil</text>
+
+              <line x1="495" y1="256" x2="225" y2="256" stroke="#34d399" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr-e)"/>
+              <text x="355" y="248" text-anchor="middle" fill="currentColor" font-size="11.5">Résultat texte ajouté au contexte</text>
+
+              <!-- Final turn -->
+              <line x1="220" y1="322" x2="362" y2="322" stroke="#22d3ee" stroke-width="2" marker-end="url(#arr-c)"/>
+              <text x="293" y="314" text-anchor="middle" fill="currentColor" font-size="11.5">Conversation mise à jour</text>
+
+              <line x1="367" y1="352" x2="225" y2="352" stroke="#a78bfa" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr-a)"/>
+              <text x="293" y="344" text-anchor="middle" fill="currentColor" font-size="11.5">Message final (sans outil)</text>
+
+              <line x1="220" y1="382" x2="76" y2="382" stroke="#34d399" stroke-width="2" marker-end="url(#arr-e)"/>
+              <text x="148" y="374" text-anchor="middle" fill="currentColor" font-size="11.5">Réponse affichée</text>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 6: 4. LES OUTILS -->
+      <section class="slide" data-title="4. Les outils (tools)" data-act="Acte 2 · Les briques">
+        <div class="slide-header">
+          <span class="act-badge act-2">Acte 2 &middot; Les briques</span>
+          <span class="slide-num-pill">06 / 19</span>
+        </div>
+        <h2>4. Les outils (tools)</h2>
+        <div class="body-col">
+          <div class="grid-2">
+            <div class="card accent">
+              <span class="tag">Contrat universel</span>
+              <h3>JSON en entrée &rarr; Texte en sortie</h3>
+              <ul class="clean">
+                <li>Techniquement, un outil est tout programme acceptant du <strong>JSON</strong> et renvoyant du <strong>texte</strong> injecté dans la conversation.</li>
+                <li>Ils peuvent être <strong>intégrés</strong> au harness ou exposés par des apps externes via <strong>MCP (Model Context Protocol)</strong>.</li>
+                <li>Exemples typiques : <code>file_read</code> (ou <code>read</code>), <code>bash</code>, ou tout connecteur métier.</li>
+              </ul>
+            </div>
+            <div class="card cyan">
+              <span class="tag cyan">Connaissances &amp; RAG</span>
+              <h3>Accéder à de grandes bases</h3>
+              <ul class="clean">
+                <li>Un agent ne « connaît » pas votre base de code ou votre wiki par magie.</li>
+                <li>Il appelle simplement des outils de recherche : <code>grep</code>, recherche de fichiers ou recherche <strong>sémantique / vectorielle (RAG)</strong>.</li>
+                <li>Ces outils injectent uniquement les extraits pertinents dans la conversation.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="callout good">
+            <strong>Modèle mental unifié :</strong> lecture de fichier, terminal, base SQL, API ou RAG — pour le LLM, tout fonctionne exactement selon la même mécanique d'appel d'outil.
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 7: 4. SECURITE ET VALIDATION -->
+      <section class="slide" data-title="4. Sécurité et validation des outils" data-act="Acte 2 · Les briques">
+        <div class="slide-header">
+          <span class="act-badge act-2">Acte 2 &middot; Les briques</span>
+          <span class="slide-num-pill">07 / 19</span>
+        </div>
+        <h2>4. Sécurité et validation des outils</h2>
+        <div class="body-col">
+          <div class="grid-2x2">
+            <div class="card rose">
+              <span class="tag rose">Erreur probabiliste</span>
+              <h3>Les risques commencent avec les outils</h3>
+              <p>Un LLM peut se tromper (mauvaise prédiction) et demander des appels d'outils capables d'<strong>effacer</strong> ou d'<strong>exfiltrer</strong> des données.</p>
+            </div>
+            <div class="card amber">
+              <span class="tag amber">Injection de prompt</span>
+              <h3>Tout est texte pour le LLM</h3>
+              <p>Des instructions malveillantes cachées dans un fichier, une page web ou un e-mail lu par un outil peuvent <strong>détourner</strong> le prochain appel d'outil.</p>
+            </div>
+            <div class="card accent">
+              <span class="tag">Défense en profondeur</span>
+              <h3>Validation &amp; isolation</h3>
+              <p>Les appels doivent être <strong>strictement validés</strong> et limités (moindre privilège). Tout terminal/shell générique doit être <strong>isolé (sandbox)</strong>.</p>
+            </div>
+            <div class="card emerald">
+              <span class="tag emerald">Facteur humain</span>
+              <h3>Valider le résultat, pas chaque clic</h3>
+              <p>Un agent exécute souvent <strong>&gt; 1 appel d'outil par seconde</strong> : valider chaque appel est impraticable. L'humain valide le <strong>résultat final</strong> avant application.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 8: 5. LE SYSTEM PROMPT -->
+      <section class="slide" data-title="5. Le system prompt" data-act="Acte 2 · Les briques">
+        <div class="slide-header">
+          <span class="act-badge act-2">Acte 2 &middot; Les briques</span>
+          <span class="slide-num-pill">08 / 19</span>
+        </div>
+        <h2>5. Le system prompt</h2>
+        <div class="grid-2-wide" style="flex:1;align-items:center;">
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            <div class="card accent">
+              <h3>Le tout premier message</h3>
+              <ul class="clean">
+                <li>Placé en tête de conversation, <strong>avant le premier message utilisateur</strong>.</li>
+                <li>Définit le <strong>rôle</strong> (<em>persona</em>) du modèle et ses règles générales de comportement.</li>
+                <li>Contient habituellement les définitions et schémas des <strong>outils</strong> et la liste des <strong>skills</strong> disponibles.</li>
+              </ul>
+            </div>
+            <div class="callout warn">
+              <div><strong>Compromis sur le contexte :</strong> plus on ajoute d'instructions, d'outils et de skills dès le départ, plus le budget de contexte diminue avant même que l'utilisateur ne parle.</div>
+            </div>
+          </div>
+          <div class="card" style="gap:14px;">
+            <span class="tag cyan">Anatomie du budget initial</span>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div style="padding:12px 14px;border-radius:10px;background:var(--accent-soft);border:1px solid rgba(99,102,241,0.35);">
+                <strong>[1] System Prompt</strong>
+                <div style="font-size:14px;color:var(--text-muted);margin-top:4px;">Persona + Règles + Définitions d'outils + Liste des skills</div>
+              </div>
+              <div style="padding:12px 14px;border-radius:10px;background:var(--cyan-soft);border:1px solid rgba(34,211,238,0.35);">
+                <strong>[2] Message utilisateur</strong>
+                <div style="font-size:14px;color:var(--text-muted);margin-top:4px;">Demande initiale</div>
+              </div>
+              <div style="padding:12px 14px;border-radius:10px;background:var(--emerald-soft);border:1px solid rgba(52,211,153,0.35);">
+                <strong>[3...] Boucle d'inférence &amp; outils</strong>
+                <div style="font-size:14px;color:var(--text-muted);margin-top:4px;">Espace restant pour travailler et raisonner</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 9: 6. LES SKILLS -->
+      <section class="slide" data-title="6. Les compétences (skills)" data-act="Acte 2 · Les briques">
+        <div class="slide-header">
+          <span class="act-badge act-2">Acte 2 &middot; Les briques</span>
+          <span class="slide-num-pill">09 / 19</span>
+        </div>
+        <h2>6. Les compétences (skills)</h2>
+        <div class="body-col">
+          <p class="lead">
+            Les <strong>skills</strong> résolvent la surcharge du system prompt en chargeant des instructions détaillées <strong>à la demande</strong>.
+          </p>
+          <div class="grid-2">
+            <div class="card cyan">
+              <span class="tag cyan">Principe</span>
+              <h3>Des guides Markdown ciblés</h3>
+              <ul class="clean">
+                <li>Ce sont des <strong>fichiers Markdown</strong> contenant procédures, exemples et références sur un sujet précis.</li>
+                <li>Dans le system prompt, on ne met que leurs <strong>noms et courtes descriptions</strong>.</li>
+                <li>Le modèle sait ainsi qu'ils existent, sans payer leur coût en tokens tant qu'il n'en a pas besoin.</li>
+              </ul>
+            </div>
+            <div class="card accent">
+              <span class="tag">Mécanique technique</span>
+              <h3>Un outil comme les autres</h3>
+              <p>Techniquement, charger un skill passe simplement par un appel d'outil dédié :</p>
+              <div class="code-block" style="font-size:17px;">load_skill { "name": "project-management" }</div>
+              <p>Le contenu complet du fichier Markdown est alors renvoyé comme résultat d'outil dans la conversation.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 10: 7. QU'EST-CE QU'UN AGENT -->
+      <section class="slide" data-title="7. Qu'est-ce qu'un agent ?" data-act="Acte 2 · Les briques">
+        <div class="slide-header">
+          <span class="act-badge act-2">Acte 2 &middot; Les briques</span>
+          <span class="slide-num-pill">10 / 19</span>
+        </div>
+        <h2>7. Qu'est-ce qu'un agent ?</h2>
+        <div class="body-col" style="gap:14px;">
+          <p class="lead">Un <strong>agent IA</strong> n'est pas « juste un modèle » : c'est l'assemblage cohérent de <strong>cinq composants</strong>.</p>
+          <div class="svg-box" style="padding:18px;">
+            <svg viewBox="0 0 980 340" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <marker id="hub-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#6366f1"/>
+                </marker>
+              </defs>
+              <!-- 5 inputs on left/right converging to center Agent -->
+              <rect x="20" y="16" width="320" height="54" rx="12" fill="rgba(167,139,250,0.14)" stroke="#a78bfa" stroke-width="1.5"/>
+              <text x="38" y="39" fill="currentColor" font-size="15" font-weight="700">1. LLM</text>
+              <text x="38" y="58" fill="currentColor" opacity="0.78" font-size="13">Le cerveau (prédiction de messages)</text>
+
+              <rect x="20" y="84" width="320" height="54" rx="12" fill="rgba(34,211,238,0.14)" stroke="#22d3ee" stroke-width="1.5"/>
+              <text x="38" y="107" fill="currentColor" font-size="15" font-weight="700">2. Harness</text>
+              <text x="38" y="126" fill="currentColor" opacity="0.78" font-size="13">L'hôte / orchestrateur (boucle d'exécution)</text>
+
+              <rect x="20" y="152" width="320" height="54" rx="12" fill="rgba(52,211,153,0.14)" stroke="#34d399" stroke-width="1.5"/>
+              <text x="38" y="175" fill="currentColor" font-size="15" font-weight="700">3. Jeu d'outils (Tools)</text>
+              <text x="38" y="194" fill="currentColor" opacity="0.78" font-size="13">Les yeux et les mains (fichiers, shell, MCP)</text>
+
+              <rect x="20" y="220" width="320" height="54" rx="12" fill="rgba(99,102,241,0.14)" stroke="#6366f1" stroke-width="1.5"/>
+              <text x="38" y="243" fill="currentColor" font-size="15" font-weight="700">4. System Prompt</text>
+              <text x="38" y="262" fill="currentColor" opacity="0.78" font-size="13">Persona, consignes et capacités initiales</text>
+
+              <rect x="20" y="288" width="320" height="44" rx="12" fill="rgba(251,191,36,0.14)" stroke="#fbbf24" stroke-width="1.5"/>
+              <text x="38" y="315" fill="currentColor" font-size="15" font-weight="700">5. Skills — guides chargés à la demande</text>
+
+              <!-- Arrows -->
+              <path d="M 340 43 C 470 43, 470 170, 585 170" fill="none" stroke="#6366f1" stroke-width="2" marker-end="url(#hub-arr)"/>
+              <path d="M 340 111 C 460 111, 470 170, 585 170" fill="none" stroke="#6366f1" stroke-width="2" marker-end="url(#hub-arr)"/>
+              <line x1="340" y1="179" x2="585" y2="170" stroke="#6366f1" stroke-width="2" marker-end="url(#hub-arr)"/>
+              <path d="M 340 247 C 460 247, 470 170, 585 170" fill="none" stroke="#6366f1" stroke-width="2" marker-end="url(#hub-arr)"/>
+              <path d="M 340 310 C 470 310, 470 170, 585 170" fill="none" stroke="#6366f1" stroke-width="2" marker-end="url(#hub-arr)"/>
+
+              <!-- Agent hub -->
+              <rect x="595" y="96" width="355" height="148" rx="20" fill="rgba(99,102,241,0.18)" stroke="#22d3ee" stroke-width="2.5"/>
+              <text x="772" y="158" text-anchor="middle" fill="currentColor" font-size="28" font-weight="800">Agent IA</text>
+              <text x="772" y="188" text-anchor="middle" fill="currentColor" opacity="0.82" font-size="15">Système complet orienté tâche</text>
+              <text x="772" y="214" text-anchor="middle" fill="#22d3ee" font-size="13" font-weight="700">Changer 1 pièce modifie tout l'équilibre</text>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 11: 7. MESURER LA PERFORMANCE -->
+      <section class="slide" data-title="7. Mesurer la performance : benchmarks et usage réel" data-act="Acte 2 · Les briques">
+        <div class="slide-header">
+          <span class="act-badge act-2">Acte 2 &middot; Les briques</span>
+          <span class="slide-num-pill">11 / 19</span>
+        </div>
+        <h2>7. Mesurer la performance : benchmarks et usage réel</h2>
+        <div class="grid-2" style="flex:1;">
+          <div class="card accent">
+            <span class="tag">Évaluation contrôlée</span>
+            <h3>Benchmarks</h3>
+            <ul class="clean">
+              <li>On place l'agent dans une <strong>situation initiale</strong> définie et on évalue son résultat (souvent via un score <strong>déterministe</strong>).</li>
+              <li>Comme le système est probabiliste et non déterministe, changer un seul élément (modèle, prompt, outil, skill) peut avoir un <strong>effet majeur — ou aucun</strong>.</li>
+              <li>Impossible d'anticiper fiablement l'effet à l'avance : il faut <strong>relancer le benchmark</strong> pour vérifier si c'est meilleur et/ou plus rapide.</li>
+            </ul>
+          </div>
+          <div class="card emerald">
+            <span class="tag emerald">Boucle d'amélioration terrain</span>
+            <h3>Usage réel &amp; facteurs de friction</h3>
+            <ul class="clean">
+              <li><strong>Métriques réelles :</strong> outils et skills effectivement utilisés, taux d'erreur, temps d'exécution et nombre de tokens consommés.</li>
+              <li><strong>Analyse des conversations :</strong> relire les <em>transcripts</em> révèle les formulations ambiguës dans un skill ou l'ergonomie défaillante d'un outil.</li>
+              <li><strong>Friction dans les données :</strong> d'énormes fichiers sources mêlant plusieurs langages freinent l'agent — améliorer le code/les données aide aussi beaucoup.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 12: 8. AGENTS SPECIALISES & SOUS-AGENTS -->
+      <section class="slide" data-title="8. Agents spécialisés et sous-agents" data-act="Acte 3 · Ingénierie & coûts">
+        <div class="slide-header">
+          <span class="act-badge act-3">Acte 3 &middot; Ingénierie &amp; coûts</span>
+          <span class="slide-num-pill">12 / 19</span>
+        </div>
+        <h2>8. Agents spécialisés et sous-agents</h2>
+        <div class="grid-2" style="flex:1;">
+          <div class="card amber">
+            <span class="tag amber">Spécialisation</span>
+            <h3>Pourquoi éviter l'agent « touche-à-tout »</h3>
+            <ul class="clean">
+              <li>Mettre tous les outils et tous les skills dans un agent unique sature le <strong>system prompt</strong> avant même de commencer.</li>
+              <li>Trop de consignes et d'outils concurrents <strong>désorientent le modèle</strong>.</li>
+              <li><strong>Solution :</strong> des agents spécialisés par catégorie de tâche (code, revue de code, gestion de projet) avec un persona, des outils et des skills ciblés.</li>
+            </ul>
+          </div>
+          <div class="card cyan" style="justify-content:space-between;">
+            <div>
+              <span class="tag cyan">Sous-agents</span>
+              <h3>Démystifier le « multi-agent »</h3>
+              <ul class="clean">
+                <li>Un « système multi-agent » est souvent juste un agent principal qui appelle un outil lançant <strong>une autre boucle de harness</strong> à fenêtre de contexte vierge.</li>
+                <li>Le sous-agent exécute sa sous-tâche et ne renvoie qu'un <strong>résumé concis</strong>, évitant de polluer le contexte principal.</li>
+              </ul>
+            </div>
+            <svg viewBox="0 0 460 120" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;margin-top:8px;">
+              <rect x="8" y="28" width="145" height="64" rx="10" fill="rgba(99,102,241,0.18)" stroke="#6366f1"/>
+              <text x="80" y="56" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">Agent principal</text>
+              <text x="80" y="74" text-anchor="middle" fill="currentColor" opacity="0.75" font-size="11">Contexte propre</text>
+
+              <line x1="153" y1="46" x2="275" y2="46" stroke="#22d3ee" stroke-width="2"/>
+              <polygon points="275,41 285,46 275,51" fill="#22d3ee"/>
+              <text x="218" y="39" text-anchor="middle" fill="#22d3ee" font-size="11">Outil : délègue</text>
+
+              <line x1="285" y1="76" x2="163" y2="76" stroke="#34d399" stroke-width="2"/>
+              <polygon points="163,71 153,76 163,81" fill="#34d399"/>
+              <text x="218" y="94" text-anchor="middle" fill="#34d399" font-size="11">Résumé concis</text>
+
+              <rect x="288" y="20" width="164" height="80" rx="10" fill="rgba(34,211,238,0.14)" stroke="#22d3ee"/>
+              <text x="370" y="48" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">Sous-agent</text>
+              <text x="370" y="66" text-anchor="middle" fill="currentColor" opacity="0.75" font-size="11">Prompt &amp; outils dédiés</text>
+              <text x="370" y="82" text-anchor="middle" fill="currentColor" opacity="0.75" font-size="11">Contexte isolé</text>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 13: 9. FONCTIONNALITES TYPIQUES -->
+      <section class="slide" data-title="9. Fonctionnalités typiques du harness" data-act="Acte 3 · Ingénierie & coûts">
+        <div class="slide-header">
+          <span class="act-badge act-3">Acte 3 &middot; Ingénierie &amp; coûts</span>
+          <span class="slide-num-pill">13 / 19</span>
+        </div>
+        <h2>9. Fonctionnalités typiques du harness</h2>
+        <div class="body-col">
+          <div class="grid-3">
+            <div class="card emerald">
+              <span class="tag emerald">Persistance</span>
+              <h3>Mémoire par outils</h3>
+              <p>Un outil dédié permet à l'agent de <strong>« prendre des notes »</strong> et de les relire plus tard (dans la même session ou lors d'une session future).</p>
+              <p style="margin-top:auto;"><em>Compense le caractère stateless du LLM.</em></p>
+            </div>
+            <div class="card rose">
+              <span class="tag rose">Qualité</span>
+              <h3>Dégradation (context rot)</h3>
+              <p>Bien avant d'atteindre la limite maximale de tokens, la qualité de raisonnement chute lorsque les sorties d'outils volumineuses et les impasses s'accumulent.</p>
+              <p style="margin-top:auto;"><em>Plus long ne veut pas dire plus fiable.</em></p>
+            </div>
+            <div class="card cyan">
+              <span class="tag cyan">Gestion de limite</span>
+              <h3>Compaction du contexte</h3>
+              <ul class="clean">
+                <li>Résume les anciens messages via le LLM à l'approche de la limite.</li>
+                <li>Garde toujours le <strong>system prompt</strong> et le <strong>message initial</strong>.</li>
+                <li>Tronque chaînes de pensée et appels/résultats d'outils pour réduire le coût de <em>prefill</em>.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 14: 10. KV CACHE -->
+      <section class="slide" data-title="10. Qu'est-ce que le cache de tokens (KV Cache) ?" data-act="Acte 3 · Ingénierie & coûts">
+        <div class="slide-header">
+          <span class="act-badge act-3">Acte 3 &middot; Ingénierie &amp; coûts</span>
+          <span class="slide-num-pill">14 / 19</span>
+        </div>
+        <h2>10. Qu'est-ce que le cache de tokens (KV Cache) ?</h2>
+        <div class="body-col">
+          <p class="lead">
+            Pour prédire la suite, le modèle devrait normalement rejouer <strong>toute la conversation token par token</strong> afin de reconstruire son état interne (<em>Key-Value</em>) — un calcul lent et très coûteux.
+          </p>
+          <div class="svg-box" style="padding:22px;">
+            <svg viewBox="0 0 980 185" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <marker id="kv-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#22d3ee"/>
+                </marker>
+              </defs>
+              <rect x="16" y="34" width="210" height="114" rx="14" fill="rgba(99,102,241,0.16)" stroke="#6366f1" stroke-width="1.6"/>
+              <text x="121" y="76" text-anchor="middle" fill="currentColor" font-size="16" font-weight="700">Conversation</text>
+              <text x="121" y="98" text-anchor="middle" fill="currentColor" font-size="16" font-weight="700">entrante</text>
+              <text x="121" y="124" text-anchor="middle" fill="currentColor" opacity="0.72" font-size="12.5">Préfixe + nouveaux tokens</text>
+
+              <line x1="226" y1="91" x2="268" y2="91" stroke="#22d3ee" stroke-width="2.5" marker-end="url(#kv-arr)"/>
+
+              <rect x="278" y="34" width="230" height="114" rx="14" fill="rgba(34,211,238,0.15)" stroke="#22d3ee" stroke-width="1.6"/>
+              <text x="393" y="74" text-anchor="middle" fill="currentColor" font-size="16" font-weight="700">KV Cache en VRAM</text>
+              <text x="393" y="98" text-anchor="middle" fill="currentColor" opacity="0.82" font-size="13">Réutilise le plus long</text>
+              <text x="393" y="118" text-anchor="middle" fill="currentColor" opacity="0.82" font-size="13">préfixe déjà calculé</text>
+
+              <line x1="508" y1="91" x2="550" y2="91" stroke="#22d3ee" stroke-width="2.5" marker-end="url(#kv-arr)"/>
+
+              <rect x="560" y="34" width="205" height="114" rx="14" fill="rgba(251,191,36,0.15)" stroke="#fbbf24" stroke-width="1.6"/>
+              <text x="662" y="74" text-anchor="middle" fill="currentColor" font-size="16" font-weight="700">Ingestion du gap</text>
+              <text x="662" y="98" text-anchor="middle" fill="currentColor" opacity="0.82" font-size="13">Calcule uniquement</text>
+              <text x="662" y="118" text-anchor="middle" fill="currentColor" opacity="0.82" font-size="13">résultats / dernier msg</text>
+
+              <line x1="765" y1="91" x2="807" y2="91" stroke="#22d3ee" stroke-width="2.5" marker-end="url(#kv-arr)"/>
+
+              <rect x="817" y="34" width="146" height="114" rx="14" fill="rgba(52,211,153,0.18)" stroke="#34d399" stroke-width="1.8"/>
+              <text x="890" y="84" text-anchor="middle" fill="currentColor" font-size="17" font-weight="800">Inférence</text>
+              <text x="890" y="110" text-anchor="middle" fill="#34d399" font-size="13" font-weight="700">Réponse rapide</text>
+            </svg>
+          </div>
+          <div class="callout good">
+            <strong>Mécanisme clé :</strong> une partie de la mémoire GPU est réservée aux KV caches des conversations actives afin de ne pas recalculer l'historique à chaque tour.
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 15: 10. KV CACHE IMPACT CONCRET -->
+      <section class="slide" data-title="10. KV Cache : impact concret et coûts" data-act="Acte 3 · Ingénierie & coûts">
+        <div class="slide-header">
+          <span class="act-badge act-3">Acte 3 &middot; Ingénierie &amp; coûts</span>
+          <span class="slide-num-pill">15 / 19</span>
+        </div>
+        <h2>10. KV Cache : impact concret et coûts</h2>
+        <div class="body-col">
+          <div class="grid-3">
+            <div class="card accent">
+              <span class="tag">Coût des boucles</span>
+              <h3>Croissance quadratique</h3>
+              <p>Une tâche agentique en <strong>20 étapes</strong> fait 20 appels au LLM avec une conversation qui grossit à chaque tour.</p>
+              <p>Sans KV/prompt cache, le volume de tokens lus croît de manière quadratique.</p>
+            </div>
+            <div class="card rose">
+              <span class="tag rose">Piège fréquent</span>
+              <h3>Invalidation du préfixe</h3>
+              <p>Le cache s'aligne depuis le <strong>début</strong> de la conversation.</p>
+              <p>Insérer une heure dynamique dans le system prompt ou réécrire le début (compaction) casse le préfixe et force une ré-ingestion complète.</p>
+            </div>
+            <div class="card amber">
+              <span class="tag amber">Écart matériel</span>
+              <h3>100k tokens en prefill</h3>
+              <ul class="clean">
+                <li><strong>GPU grand public :</strong> plusieurs minutes (jusqu'à <strong>~10 min</strong>).</li>
+                <li><strong>GPU entreprise :</strong> quelques secondes (<strong>&lt; 1 min</strong>).</li>
+              </ul>
+              <p>Compacter une session inactive depuis quelques heures réduit fortement latence et GPU au réveil.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 16: 11. WORKFLOWS VS AGENTS -->
+      <section class="slide" data-title="11. Workflows vs Agents" data-act="Acte 3 · Ingénierie & coûts">
+        <div class="slide-header">
+          <span class="act-badge act-3">Acte 3 &middot; Ingénierie &amp; coûts</span>
+          <span class="slide-num-pill">16 / 19</span>
+        </div>
+        <h2>11. Workflows vs Agents : quand ne <em>pas</em> utiliser d'agent</h2>
+        <div class="grid-2" style="flex:1;">
+          <div class="card emerald" style="justify-content:space-between;">
+            <div>
+              <span class="tag emerald">Prévisible &amp; déterministe</span>
+              <h3>Workflow classique + LLM ciblé</h3>
+              <ul class="clean">
+                <li>À privilégier dès que l'enchaînement des étapes est <strong>fixe et connu d'avance</strong>.</li>
+                <li>Un code déterministe orchestre des appels LLM ciblés (extraction, classification, synthèse).</li>
+                <li><strong>Plus rapide, moins coûteux, plus sûr et plus fiable.</strong></li>
+              </ul>
+            </div>
+            <svg viewBox="0 0 460 88" xmlns="http://www.w3.org/2000/svg">
+              <rect x="10" y="22" width="110" height="44" rx="8" fill="rgba(52,211,153,0.16)" stroke="#34d399"/>
+              <text x="65" y="49" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">1. Extraire</text>
+              <line x1="120" y1="44" x2="162" y2="44" stroke="#34d399" stroke-width="2"/>
+              <polygon points="162,39 172,44 162,49" fill="#34d399"/>
+              <rect x="175" y="22" width="110" height="44" rx="8" fill="rgba(52,211,153,0.16)" stroke="#34d399"/>
+              <text x="230" y="49" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">2. Valider</text>
+              <line x1="285" y1="44" x2="327" y2="44" stroke="#34d399" stroke-width="2"/>
+              <polygon points="327,39 337,44 327,49" fill="#34d399"/>
+              <rect x="340" y="22" width="110" height="44" rx="8" fill="rgba(52,211,153,0.16)" stroke="#34d399"/>
+              <text x="395" y="49" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">3. Publier</text>
+            </svg>
+          </div>
+          <div class="card cyan" style="justify-content:space-between;">
+            <div>
+              <span class="tag cyan">Ouvert &amp; adaptatif</span>
+              <h3>Agent autonome (boucle)</h3>
+              <ul class="clean">
+                <li>À réserver aux tâches ouvertes dont le chemin <strong>ne peut pas être codé à l'avance</strong>.</li>
+                <li>L'agent inspecte, choisit ses outils dynamiquement et s'adapte aux résultats intermédiaires.</li>
+                <li>Indispensable pour le debug, l'exploration ou la résolution de problèmes complexes.</li>
+              </ul>
+            </div>
+            <svg viewBox="0 0 460 88" xmlns="http://www.w3.org/2000/svg">
+              <rect x="20" y="22" width="120" height="44" rx="8" fill="rgba(34,211,238,0.16)" stroke="#22d3ee"/>
+              <text x="80" y="49" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">Observer</text>
+              <rect x="170" y="22" width="120" height="44" rx="8" fill="rgba(99,102,241,0.18)" stroke="#6366f1"/>
+              <text x="230" y="49" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">Décider (LLM)</text>
+              <rect x="320" y="22" width="120" height="44" rx="8" fill="rgba(251,191,36,0.16)" stroke="#fbbf24"/>
+              <text x="380" y="49" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">Agir (Outil)</text>
+              <path d="M 380 66 C 380 84, 80 84, 80 66" fill="none" stroke="#22d3ee" stroke-width="2"/>
+              <line x1="140" y1="44" x2="170" y2="44" stroke="#22d3ee" stroke-width="2"/>
+              <line x1="290" y1="44" x2="320" y2="44" stroke="#22d3ee" stroke-width="2"/>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 17: 12. TEMPERATURE -->
+      <section class="slide" data-title="12. La température" data-act="Acte 4 · Concepts avancés">
+        <div class="slide-header">
+          <span class="act-badge act-4">Acte 4 &middot; Concepts avancés</span>
+          <span class="slide-num-pill">17 / 19</span>
+        </div>
+        <h2>12. La température</h2>
+        <div class="grid-2-wide" style="flex:1;align-items:center;">
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <ul class="clean">
+              <li><strong>Nuance sur le non-déterminisme :</strong> à <code>temperature = 0</code> (conditions d'exécution identiques), un LLM se comporte comme une <strong>fonction pure</strong> et renvoie toujours le même résultat.</li>
+              <li>La <strong>température</strong> contrôle l'aléa introduit lors de la sélection des tokens.</li>
+              <li><code>temperature = 0</code> choisit toujours la suite la plus « probable », au risque de rester bloqué dans un <strong>optimum local</strong>.</li>
+              <li><strong>En pratique :</strong> les modèles de raisonnement et de code peuvent se dégrader ou boucler à 0 — les agents utilisent une température faible non nulle (ou le réglage recommandé).</li>
+            </ul>
+          </div>
+          <div class="svg-box" style="flex-direction:column;gap:10px;">
+            <svg viewBox="0 0 500 280" xmlns="http://www.w3.org/2000/svg">
+              <!-- Mountain path -->
+              <path d="M 20 245 L 95 150 L 155 125 L 220 198 L 285 162 L 385 46 L 478 245 Z" fill="rgba(99,102,241,0.16)" stroke="#6366f1" stroke-width="2.5"/>
+              <!-- Local optimum -->
+              <circle cx="155" cy="125" r="7" fill="#fb7185"/>
+              <text x="155" y="102" text-anchor="middle" fill="#fb7185" font-size="13" font-weight="700">Optimum local (T = 0)</text>
+              <!-- Valley -->
+              <circle cx="220" cy="198" r="5" fill="#fbbf24"/>
+              <text x="220" y="226" text-anchor="middle" fill="#fbbf24" font-size="12" font-weight="700">Redescendre la vallée</text>
+              <!-- Global summit -->
+              <circle cx="385" cy="46" r="8" fill="#34d399"/>
+              <text x="385" y="28" text-anchor="middle" fill="#34d399" font-size="13.5" font-weight="800">Véritable sommet</text>
+              <!-- Dashed exploration curve -->
+              <path d="M 162 128 Q 210 212 245 184 T 378 52" fill="none" stroke="#22d3ee" stroke-width="2" stroke-dasharray="5 4"/>
+            </svg>
+            <p style="font-size:14.5px;text-align:center;">
+              <em>Analogie :</em> pour atteindre le plus haut sommet d'une chaîne, il faut parfois accepter de redescendre dans la vallée.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 18: 13. DISTILLATION -->
+      <section class="slide" data-title="13. La distillation" data-act="Acte 4 · Concepts avancés">
+        <div class="slide-header">
+          <span class="act-badge act-4">Acte 4 &middot; Concepts avancés</span>
+          <span class="slide-num-pill">18 / 19</span>
+        </div>
+        <h2>13. La distillation</h2>
+        <div class="body-col">
+          <p class="lead">
+            Utiliser un modèle très performant (<em>frontier</em>) pour générer des « conversations idéales » afin d'entraîner un modèle plus petit (à partir de zéro ou depuis un modèle de base existant).
+          </p>
+          <div class="svg-box" style="padding:18px;">
+            <svg viewBox="0 0 980 120" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <marker id="d-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+                </marker>
+              </defs>
+              <rect x="14" y="20" width="215" height="80" rx="12" fill="rgba(99,102,241,0.16)" stroke="#6366f1"/>
+              <text x="121" y="54" text-anchor="middle" fill="currentColor" font-size="14" font-weight="700">1. Cas concrets</text>
+              <text x="121" y="75" text-anchor="middle" fill="currentColor" opacity="0.78" font-size="12">Web, GitLab, documentation</text>
+
+              <line x1="229" y1="60" x2="262" y2="60" stroke="#fbbf24" stroke-width="2.2" marker-end="url(#d-arr)"/>
+
+              <rect x="270" y="20" width="215" height="80" rx="12" fill="rgba(167,139,250,0.16)" stroke="#a78bfa"/>
+              <text x="377" y="54" text-anchor="middle" fill="currentColor" font-size="14" font-weight="700">2. Modèle frontier</text>
+              <text x="377" y="75" text-anchor="middle" fill="currentColor" opacity="0.78" font-size="12">Résout les cas</text>
+
+              <line x1="485" y1="60" x2="518" y2="60" stroke="#fbbf24" stroke-width="2.2" marker-end="url(#d-arr)"/>
+
+              <rect x="526" y="20" width="215" height="80" rx="12" fill="rgba(34,211,238,0.16)" stroke="#22d3ee"/>
+              <text x="633" y="54" text-anchor="middle" fill="currentColor" font-size="14" font-weight="700">3. Curation / affinage</text>
+              <text x="633" y="75" text-anchor="middle" fill="currentColor" opacity="0.78" font-size="12">Conversations idéales</text>
+
+              <line x1="741" y1="60" x2="774" y2="60" stroke="#fbbf24" stroke-width="2.2" marker-end="url(#d-arr)"/>
+
+              <rect x="782" y="20" width="184" height="80" rx="12" fill="rgba(52,211,153,0.16)" stroke="#34d399"/>
+              <text x="874" y="54" text-anchor="middle" fill="currentColor" font-size="14" font-weight="700">4. Entraînement</text>
+              <text x="874" y="75" text-anchor="middle" fill="currentColor" opacity="0.78" font-size="12">Modèle plus petit</text>
+            </svg>
+          </div>
+          <div class="grid-2">
+            <div class="callout warn">
+              <div><strong>Coût très élevé :</strong> exige des volumes massifs de données et de conversations ainsi qu'un temps GPU considérable.</div>
+            </div>
+            <div class="callout danger">
+              <div><strong>Attention aux licences (CGU) :</strong> la majorité des fournisseurs de modèles <em>frontier</em> interdisent cet usage — vérifiez toujours vos droits.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 19: 14. FINE-TUNING ET RL -->
+      <section class="slide" data-title="14. Fine-tuning (SFT) et entraînement par renforcement (RL)" data-act="Acte 4 · Concepts avancés">
+        <div class="slide-header">
+          <span class="act-badge act-4">Acte 4 &middot; Concepts avancés</span>
+          <span class="slide-num-pill">19 / 19</span>
+        </div>
+        <h2>14. Fine-tuning (SFT) et entraînement par renforcement (RL)</h2>
+        <div class="body-col">
+          <div class="grid-2">
+            <div class="card accent">
+              <span class="tag">Imitation</span>
+              <h3>Fine-tuning supervisé (SFT)</h3>
+              <ul class="clean">
+                <li>On constitue un jeu de données réduit de « conversations idéales » adaptées à vos <strong>outils</strong> et <strong>cas métier</strong> (à la main ou via un bon modèle).</li>
+                <li>On ajuste les poids d'un modèle existant pour qu'il reproduise ce comportement attendu.</li>
+              </ul>
+            </div>
+            <div class="card cyan">
+              <span class="tag cyan">Essai-erreur vérifié</span>
+              <h3>Entraînement par renforcement (RL)</h3>
+              <ul class="clean">
+                <li>L'agent tente des tâches par lui-même en boucle.</li>
+                <li>Un vérificateur ou benchmark déterministe (ex. <strong>tests unitaires</strong>) note le résultat final.</li>
+                <li>On renforce les trajectoires qui ont réussi.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="callout">
+              <div><strong>Portée réaliste :</strong> cela ne rend <strong>pas</strong> le modèle omniscient sur vos données internes, mais améliore nettement l'usage de vos outils et procédures.</div>
+            </div>
+            <div class="callout good">
+              <div><strong>Coût abordable :</strong> un petit jeu de données et quelques heures de GPU suffisent pour obtenir des gains mesurables.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="hud-hint">&larr; &rarr; / Espace naviguer &middot; O vue d'ensemble &middot; T thème &middot; F plein écran</div>
+
+  <div class="hud-controls" role="toolbar" aria-label="Contrôles de présentation">
+    <button class="hud-btn" id="btnPrev" title="Diapositive précédente">&larr;</button>
+    <span class="hud-counter" id="hudCounter">1 / 19</span>
+    <button class="hud-btn" id="btnNext" title="Diapositive suivante">&rarr;</button>
+    <button class="hud-btn" id="btnOverview" title="Vue d'ensemble (O)">Grille</button>
+    <button class="hud-btn" id="btnTheme" title="Changer de thème (T)">Thème</button>
+    <button class="hud-btn" id="btnFullscreen" title="Plein écran (F)">Plein écran</button>
+  </div>
+
+  <div class="overview-overlay" id="overviewOverlay" aria-hidden="true">
+    <div class="overview-top">
+      <div>
+        <h2 style="margin-bottom:4px;">Vue d'ensemble</h2>
+        <p style="font-size:15px;">Cliquez sur une diapositive pour y accéder directement (Échap pour fermer).</p>
+      </div>
+      <button class="hud-btn" id="btnCloseOverview" style="border:1px solid var(--border-strong);padding:8px 16px;">Fermer (Échap)</button>
+    </div>
+    <div class="overview-grid" id="overviewGrid"></div>
+  </div>
+
+  <script>
+    (function () {
+      const stage = document.getElementById("stage");
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const progressFill = document.getElementById("progressFill");
+      const hudCounter = document.getElementById("hudCounter");
+      const btnPrev = document.getElementById("btnPrev");
+      const btnNext = document.getElementById("btnNext");
+      const btnOverview = document.getElementById("btnOverview");
+      const btnCloseOverview = document.getElementById("btnCloseOverview");
+      const btnTheme = document.getElementById("btnTheme");
+      const btnFullscreen = document.getElementById("btnFullscreen");
+      const overviewOverlay = document.getElementById("overviewOverlay");
+      const overviewGrid = document.getElementById("overviewGrid");
+
+      let currentIndex = 0;
+
+      function updateScale() {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const scale = Math.min((vw - 24) / 1280, (vh - 24) / 720);
+        stage.style.transform = "scale(" + Math.max(scale, 0.2) + ")";
+      }
+
+      function buildOverview() {
+        overviewGrid.innerHTML = "";
+        slides.forEach((slide, idx) => {
+          const card = document.createElement("button");
+          card.className = "ov-card" + (idx === currentIndex ? " current" : "");
+          card.type = "button";
+
+          const meta = document.createElement("span");
+          meta.className = "ov-meta";
+          meta.textContent = String(idx + 1).padStart(2, "0") + " · " + (slide.dataset.act || "");
+
+          const title = document.createElement("span");
+          title.className = "ov-title";
+          title.textContent = slide.dataset.title || "Diapositive " + (idx + 1);
+
+          card.appendChild(meta);
+          card.appendChild(title);
+          card.addEventListener("click", () => {
+            goTo(idx);
+            toggleOverview(false);
+          });
+          overviewGrid.appendChild(card);
+        });
+      }
+
+      function goTo(index, updateHash) {
+        const clamped = Math.max(0, Math.min(slides.length - 1, index));
+        currentIndex = clamped;
+
+        slides.forEach((s, i) => {
+          s.classList.toggle("active", i === currentIndex);
+        });
+
+        const pct = ((currentIndex + 1) / slides.length) * 100;
+        progressFill.style.width = pct.toFixed(2) + "%";
+        hudCounter.textContent = (currentIndex + 1) + " / " + slides.length;
+        btnPrev.disabled = currentIndex === 0;
+        btnNext.disabled = currentIndex === slides.length - 1;
+
+        if (updateHash !== false) {
+          history.replaceState(null, "", "#slide-" + (currentIndex + 1));
+        }
+
+        const ovCards = overviewGrid.querySelectorAll(".ov-card");
+        ovCards.forEach((c, i) => c.classList.toggle("current", i === currentIndex));
+      }
+
+      function toggleOverview(force) {
+        const open = typeof force === "boolean" ? force : !overviewOverlay.classList.contains("open");
+        overviewOverlay.classList.toggle("open", open);
+        overviewOverlay.setAttribute("aria-hidden", open ? "false" : "true");
+      }
+
+      function toggleTheme() {
+        const html = document.documentElement;
+        const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        html.setAttribute("data-theme", next);
+      }
+
+      function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      }
+
+      function readInitialHash() {
+        const m = window.location.hash.match(/^#slide-(\d+)$/);
+        if (m) {
+          const n = parseInt(m[1], 10);
+          if (!Number.isNaN(n) && n >= 1 && n <= slides.length) {
+            return n - 1;
+          }
+        }
+        return 0;
+      }
+
+      btnPrev.addEventListener("click", () => goTo(currentIndex - 1));
+      btnNext.addEventListener("click", () => goTo(currentIndex + 1));
+      btnOverview.addEventListener("click", () => toggleOverview());
+      btnCloseOverview.addEventListener("click", () => toggleOverview(false));
+      btnTheme.addEventListener("click", toggleTheme);
+      btnFullscreen.addEventListener("click", toggleFullscreen);
+
+      document.querySelectorAll("[data-goto]").forEach((el) => {
+        el.addEventListener("click", () => {
+          const target = parseInt(el.getAttribute("data-goto"), 10);
+          if (!Number.isNaN(target)) {
+            goTo(target - 1);
+          }
+        });
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (overviewOverlay.classList.contains("open")) {
+          if (e.key === "Escape" || e.key.toLowerCase() === "o" || e.key.toLowerCase() === "g") {
+            e.preventDefault();
+            toggleOverview(false);
+          }
+          return;
+        }
+
+        if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") {
+          e.preventDefault();
+          goTo(currentIndex + 1);
+        } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+          e.preventDefault();
+          goTo(currentIndex - 1);
+        } else if (e.key === "Home") {
+          e.preventDefault();
+          goTo(0);
+        } else if (e.key === "End") {
+          e.preventDefault();
+          goTo(slides.length - 1);
+        } else if (e.key.toLowerCase() === "o" || e.key.toLowerCase() === "g") {
+          e.preventDefault();
+          toggleOverview(true);
+        } else if (e.key.toLowerCase() === "t") {
+          e.preventDefault();
+          toggleTheme();
+        } else if (e.key.toLowerCase() === "f") {
+          e.preventDefault();
+          toggleFullscreen();
+        }
+      });
+
+      let touchStartX = 0;
+      document.addEventListener("touchstart", (e) => {
+        if (e.changedTouches.length > 0) {
+          touchStartX = e.changedTouches[0].screenX;
+        }
+      }, { passive: true });
+
+      document.addEventListener("touchend", (e) => {
+        if (e.changedTouches.length > 0 && !overviewOverlay.classList.contains("open")) {
+          const dx = e.changedTouches[0].screenX - touchStartX;
+          if (dx < -45) goTo(currentIndex + 1);
+          if (dx > 45) goTo(currentIndex - 1);
+        }
+      }, { passive: true });
+
+      window.addEventListener("resize", updateScale);
+      window.addEventListener("hashchange", () => goTo(readInitialHash(), false));
+
+      buildOverview();
+      updateScale();
+      goTo(readInitialHash(), false);
+    })();
+  </script>
+</body>
+</html>

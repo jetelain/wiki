@@ -163,7 +163,7 @@ C'est pourquoi il faut créer **différents agents spécialisés** selon les cat
 ## 9. Fonctionnalités typiques
 
 - **Mémoire :** un outil classique du harness permet à l'agent de « prendre des notes » qu'il pourra relire plus tard (dans la même conversation ou lors d'une autre conversation), compensant ainsi l'absence d'état du LLM.
-- **Dégradation du contexte (*context rot*) :** bien avant d'atteindre la limite maximale de la fenêtre de contexte, la qualité du raisonnement diminue à mesure que les sorties d'outils bruyantes et les impasses s'accumulent.
+- **Dégradation du contexte (*context rot*) :** bien avant d'atteindre la limite maximale de la fenêtre de contexte, la qualité du raisonnement diminue à mesure que les sorties d'outils volumineuses et les impasses s'accumulent.
 - **Compaction du contexte :** lorsque la conversation devient trop longue ou approche de la limite de contexte, les anciens messages sont résumés à l'aide du LLM.
   - Le **system prompt** et le **message initial de l'utilisateur** sont toujours conservés.
   - Tout n'est pas renvoyé ou gardé tel quel : les chaînes de pensée ainsi que les appels d'outils et leurs résultats sont généralement tronqués pour réduire le coût de pré-remplissage (*prefill*) et garder un contexte propre.
