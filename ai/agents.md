@@ -130,11 +130,14 @@ flowchart LR
     Skills["Skills (Markdown guides)"] --> Agent
 ```
 
-### Measuring performance with benchmarks
+### Measuring performance: benchmarks and real-world usage
 
 - Agent quality is measured using **benchmarks**: the agent starts from a defined initial situation and its final output is scored (usually by a deterministic check).
 - Because the system is probabilistic and non-deterministic, changing any single piece (model, prompt, tool, or skill) can have a huge effect — or none at all.
 - It is very hard to anticipate the impact of a change in advance. The only reliable method is to **re-run the benchmark** and check whether the results are better and/or faster.
+- **Real-world usage metrics:** beyond benchmarks, it is essential to track actual usage — which tools and skills are called, error rates, completion time, and token consumption — to verify the system is genuinely efficient in practice.
+- **Transcript analysis:** regularly reviewing conversation transcripts helps uncover concrete issues such as unclear wording in a skill, poor tool ergonomics, or repeated dead ends.
+- **Data and codebase friction:** friction factors do not only live in the agent itself — they can also reside in the data it has to process (e.g., extremely large source files mixing multiple programming languages make the agent's work significantly harder). There is often substantial room for improvement in the manipulated data or code structure itself.
 
 ---
 

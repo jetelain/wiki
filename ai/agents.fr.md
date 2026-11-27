@@ -130,11 +130,14 @@ flowchart LR
     Skills["Skills (guides Markdown)"] --> Agent
 ```
 
-### Mesurer la performance avec des benchmarks
+### Mesurer la performance : benchmarks et usage réel
 
 - Pour mesurer l'efficacité d'un agent, on utilise des **benchmarks** : l'agent reçoit une situation initiale et son résultat est évalué (généralement par un système déterministe).
 - Comme il s'agit d'un système probabiliste et non déterministe, modifier un seul élément de la combinaison (modèle, prompt, outil ou skill) peut avoir un effet majeur — ou aucun effet.
 - Il est très difficile d'anticiper l'impact d'un changement. La seule méthode fiable consiste à **relancer le benchmark** et vérifier si le résultat est meilleur et/ou plus rapide.
+- **Mesures d'usage réel :** au-delà des benchmarks, il est essentiel de mesurer l'utilisation en conditions réelles — outils et skills effectivement utilisés, taux d'erreur, temps d'exécution et nombre de tokens consommés — afin de s'assurer que le système est réellement efficace.
+- **Analyse des conversations :** analyser régulièrement les transcriptions (*transcripts*) de conversations permet d'identifier des problèmes concrets (formulation ambiguë dans un skill, ergonomie d'un outil, impasses récurrentes, etc.).
+- **Facteurs de friction dans les données :** les points de friction ne viennent pas uniquement de l'agent lui-même — ils peuvent aussi résider dans les données qu'il doit traiter (par ex. des fichiers sources extrêmement volumineux mêlant plusieurs langages de programmation compliquent nettement le travail de l'agent). Il existe donc aussi une marge d'amélioration importante dans les données et le code manipulés eux-mêmes.
 
 ---
 
