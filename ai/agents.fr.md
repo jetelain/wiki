@@ -227,3 +227,50 @@ flowchart LR
   - **Entraînement par renforcement (*Reinforcement Training* / RL) :** vous laissez l'agent tenter les tâches par lui-même, vous évaluez le résultat avec un vérificateur ou un benchmark déterministe (par ex. des tests unitaires), et vous renforcez les trajectoires qui ont réussi.
 - **Portée réaliste :** cela ne rendra **pas** le modèle omniscient sur vos connaissances internes, mais cela l'aidera nettement à mieux utiliser vos outils et à suivre vos procédures.
 - **Relativement abordable :** un petit jeu de données et quelques heures de GPU suffisent.
+
+---
+
+## Mémoire VRAM
+
+### 15. Le goulot d'étranglement
+
+- Le calcul d'inférence lors de la génération n'est pas très complexe ; le véritable goulot d'étranglement est la **bande passante mémoire**.
+- La vitesse ne dépend pas seulement du nombre de tokens, mais surtout du **nombre de paramètres du modèle à activer** (c'est-à-dire à faire transiter sur le bus mémoire) pour prédire chaque token.
+- **Modèles denses :** tous les paramètres sont activés pour chaque token, ils doivent donc tous passer par le bus mémoire.
+  - Exemple : **Qwen3.8 27B** est un modèle dense ; ses **27 milliards** de paramètres doivent être activés à chaque token.
+- **Modèles *sparse* / *Mixture-of-Experts* (MoE) :** seule une fraction des paramètres est activée par token.
+  - Exemple : **DeepSeek-V4.1-Flash** compte **763 Md** de paramètres au total, mais seulement **13 Md** actifs par token.
+- Ainsi, un modèle plus petit peut être **plus lent** qu'un très gros modèle MoE s'il est dense.
+
+### 16. Le matériel
+
+En représentation native **16 bits flottants (FP16 / BF16)**, chaque paramètre occupe **2 octets** (`A27B` = **54 Go** lus par token ; `A13B` = **26 Go** lus par token).
+
+Plafond théorique lié à la bande passante : `max t/s ≈ Bande passante (Go/s) / (Paramètres actifs × 2 octets)` *(en pratique, on atteint ~70–85 % de ce plafond à cause de la lecture du KV cache et des surcoûts système).*
+
+| Matériel | Mémoire | Bande passante | Max A27B (FP16) | Max A13B (FP16) |
+|---|---|---:|---:|---:|
+| Mémoire unifiée (128 bits) | LPDDR5X | ~150 Go/s | ~3 t/s | ~6 t/s* |
+| NVIDIA RTX 4080 (16 Go) | GDDR6X | ~717 Go/s | ~13 t/s* | ~28 t/s* |
+| NVIDIA RTX 5090 (32 Go) | GDDR7 | ~1 792 Go/s | ~33 t/s* | ~69 t/s* |
+| NVIDIA B300 (288 Go) | HBM3E | ~8 000 Go/s | ~148 t/s | ~308 t/s* |
+
+- Les configurations à mémoire unifiée supérieure progressent proportionnellement à leur bande passante : la **mémoire unifiée 256 bits** (ex. Ryzen AI Max+) atteint **~256 Go/s** (~5 t/s sur A27B / ~10 t/s sur A13B en FP16).
+- `(*)` **Contrainte de capacité mémoire :** ces chiffres ne reflètent que la bande passante (en supposant que le modèle tienne en mémoire). En FP16, un modèle dense de 27B pèse **~54 Go** (il ne tient pas dans 16–32 Go de VRAM sans quantification), et un MoE de 763B comme DeepSeek-V4.1-Flash demande **~1,5 To** en FP16 (**~400 Go** même en 4 bits) — il ne tiendra ni en mémoire unifiée standard (généralement ≤ 256 Go) ni sur un seul GPU, imposant un serveur multi-GPU ou un cluster.
+
+### 17. La quantification
+
+- Les poids d'un modèle peuvent être **quantifiés** dans une représentation numérique plus compacte (moins d'octets par paramètre), ce qui réduit à la fois l'empreinte VRAM et le volume lu par token.
+- **Quantification sur 8 bits (1 octet/param) :** préserve généralement la quasi-totalité des performances du modèle tout en divisant l'empreinte mémoire par 2 et en **doublant (~2×)** le nombre de tokens générés par seconde.
+- **Quantification sur 4 bits (0,5 octet/param) :** réduit légèrement la qualité, mais reste souvent suffisante en pratique — elle divise la mémoire par 4 et permet un débit environ **~4×** supérieur (par ex., sur A27B, les plafonds théoriques ~3 / ~13 / ~33 / ~148 t/s passent à ~11 / ~53 / ~133 / ~590 t/s).
+- **NVFP4 (NVIDIA Blackwell) :** le format flottant 4 bits accéléré matériellement sur les GPU Blackwell (RTX 50xx, B200/B300) utilise une mise à l'échelle par blocs fine, permettant à NVIDIA d'obtenir une meilleure qualité et de meilleures performances en Q4 que les autres fabricants.
+
+Projections théoriques liées à la bande passante sur **NVIDIA B300** (288 Go HBM3E, ~8 000 Go/s) :
+
+| Précision | Octets / param | A27B (Poids / Max t/s) | A13B · 763B (Poids / Max t/s) |
+|---|---:|---|---|
+| **FP16** | 2 o | ~54 Go / ~148 t/s | ~1,5 To* / ~308 t/s* |
+| **Q8** | 1 o | ~27 Go / ~296 t/s | ~763 Go* / ~615 t/s* |
+| **Q4** | 0,5 o | ~14 Go / ~590 t/s | ~382 Go* / ~1 230 t/s* |
+
+- `(*)` Dépasse la capacité d'un seul B300 de 288 Go (763B demande ~6× B300 en FP16, ~3× en Q8 ou ~2× en Q4, où le parallélisme multi-GPU multiplie aussi la bande passante agrégée).

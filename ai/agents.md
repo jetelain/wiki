@@ -227,3 +227,50 @@ flowchart LR
   - **Reinforcement Training (RL):** you let the agent attempt tasks on its own, score the outcome with a deterministic verifier or benchmark (e.g., unit tests), and reinforce the trajectories that succeeded.
 - **Realistic scope:** this will **not** make the model fully aware of all your internal knowledge, but it will significantly improve how reliably it uses your tools and procedures.
 - **Relatively cheap:** requires a small dataset and only a few hours of GPU compute.
+
+---
+
+## VRAM Memory
+
+### 15. The bottleneck
+
+- Token generation (decode) computation is relatively simple; the real bottleneck is **memory bandwidth**.
+- Speed depends not only on token count, but on **how many parameters of the model must be activated** (read across the memory bus) to predict each token.
+- **Dense models:** all parameters are activated for every token, meaning every weight must travel across the memory bus.
+  - Example: **Qwen3.8 27B** is a dense model, so all **27 billion** parameters must be activated per token.
+- **Sparse / Mixture-of-Experts (MoE) models:** only a small fraction of parameters are activated per token.
+  - Example: **DeepSeek-V4.1-Flash** has **763B** total parameters, but only **13B** active per token.
+- As a result, a smaller model can actually be **slower** than a much larger MoE model if the smaller model is dense.
+
+### 16. Hardware
+
+In native **16-bit floating point (FP16 / BF16)**, each parameter requires **2 bytes** (`A27B` = **54 GB** read per token; `A13B` = **26 GB** read per token).
+
+Theoretical bandwidth ceiling: `max t/s ≈ Bandwidth (GB/s) / (Active params × 2 bytes)` *(real-world decode typically reaches ~70–85% of this ceiling due to KV cache reads and overhead).*
+
+| Hardware | Memory | Bandwidth | Max A27B (FP16) | Max A13B (FP16) |
+|---|---|---:|---:|---:|
+| Unified Memory (128-bit) | LPDDR5X | ~150 GB/s | ~3 t/s | ~6 t/s* |
+| NVIDIA RTX 4080 (16 GB) | GDDR6X | ~717 GB/s | ~13 t/s* | ~28 t/s* |
+| NVIDIA RTX 5090 (32 GB) | GDDR7 | ~1,792 GB/s | ~33 t/s* | ~69 t/s* |
+| NVIDIA B300 (288 GB) | HBM3E | ~8,000 GB/s | ~148 t/s | ~308 t/s* |
+
+- Higher-end unified memory scales linearly with bandwidth: **256-bit unified memory** (e.g., Ryzen AI Max+) reaches **~256 GB/s** (~5 t/s A27B / ~10 t/s A13B in FP16).
+- `(*)` **Memory capacity constraint:** these numbers reflect bandwidth only (assuming the model fits in memory). In FP16, a 27B dense model needs **~54 GB** (exceeding 16–32 GB consumer GPUs without quantization), and a 763B MoE model like DeepSeek-V4.1-Flash needs **~1.5 TB** in FP16 (**~400 GB** even in 4-bit) — it will not fit in typical unified memory (usually ≤ 256 GB) or a single GPU, requiring a multi-GPU server or cluster.
+
+### 17. Quantization
+
+- Model weights can be **quantized** into a more compact numeric representation (fewer bytes per parameter), reducing both VRAM footprint and the amount of data read per token.
+- **8-bit quantization (1 byte/param):** usually preserves near-full model quality while cutting memory usage in half and roughly **doubling (~2×)** token generation speed.
+- **4-bit quantization (0.5 byte/param):** reduces quality slightly, but is often good enough in practice — cutting memory usage by 4 and enabling roughly **~4×** faster token generation (e.g., turning ~3 / ~13 / ~33 / ~148 t/s on A27B into ~11 / ~53 / ~133 / ~590 t/s theoretical max).
+- **NVFP4 (NVIDIA Blackwell):** NVIDIA's hardware-accelerated 4-bit floating-point format (RTX 50xx, B200/B300) uses fine-grained block scaling to preserve higher quality and achieve faster 4-bit performance than generic Q4 quantization on other manufacturers' hardware.
+
+Theoretical bandwidth-bound projections for **NVIDIA B300** (288 GB HBM3E, ~8,000 GB/s):
+
+| Precision | Bytes / param | A27B (Weights / Max t/s) | A13B · 763B (Weights / Max t/s) |
+|---|---:|---|---|
+| **FP16** | 2 B | ~54 GB / ~148 t/s | ~1.5 TB* / ~308 t/s* |
+| **Q8** | 1 B | ~27 GB / ~296 t/s | ~763 GB* / ~615 t/s* |
+| **Q4** | 0.5 B | ~14 GB / ~590 t/s | ~382 GB* / ~1,230 t/s* |
+
+- `(*)` Exceeds a single 288 GB B300 (763B requires ~6× B300 in FP16, ~3× in Q8, or ~2× in Q4, where multi-GPU tensor parallelism also multiplies aggregate bandwidth).

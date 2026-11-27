@@ -198,6 +198,68 @@
       border-color: rgba(251, 191, 36, 0.28);
     }
 
+    .act-badge.act-5 {
+      color: var(--rose);
+      background: var(--rose-soft);
+      border-color: rgba(251, 113, 133, 0.28);
+    }
+
+    /* Data tables */
+    .table-wrap {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 15px;
+    }
+
+    table.data-table th {
+      text-align: left;
+      font-size: 12.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--cyan);
+      background: var(--bg-card-alt);
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-strong);
+    }
+
+    table.data-table td {
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    table.data-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    table.data-table td.num,
+    table.data-table th.num {
+      text-align: right;
+      font-family: var(--font-mono);
+    }
+
+    table.data-table td strong {
+      color: var(--text-main);
+    }
+
+    table.data-table.compact th {
+      padding: 7px 12px;
+      font-size: 12px;
+    }
+
+    table.data-table.compact td {
+      padding: 6px 12px;
+      font-size: 14px;
+    }
+
     .slide-num-pill {
       font-family: var(--font-mono);
       font-size: 13px;
@@ -427,8 +489,8 @@
 
     .roadmap-grid {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 14px;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
       margin-top: 12px;
     }
 
@@ -437,7 +499,7 @@
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 16px 18px;
+      padding: 14px 15px;
       cursor: pointer;
       color: var(--text-main);
       transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
@@ -742,6 +804,11 @@
             <span class="title">Concepts avancés</span>
             <span class="desc">Température, distillation, fine-tuning (SFT) et renforcement (RL).</span>
           </button>
+          <button class="roadmap-pill" data-goto="20">
+            <span class="num">ACTE 5 &bull; SLIDES 20–22</span>
+            <span class="title">Mémoire VRAM</span>
+            <span class="desc">Bande passante, dense vs MoE, matériel et quantification.</span>
+          </button>
         </div>
       </section>
 
@@ -749,7 +816,7 @@
       <section class="slide" data-title="1. Un LLM est un prédicteur de messages" data-act="Acte 1 · Sous le capot">
         <div class="slide-header">
           <span class="act-badge">Acte 1 &middot; Sous le capot</span>
-          <span class="slide-num-pill">02 / 19</span>
+          <span class="slide-num-pill">02 / 22</span>
         </div>
         <h2>1. Un LLM est un prédicteur de messages</h2>
         <div class="body-col">
@@ -781,7 +848,7 @@
       <section class="slide" data-title="1. Fenêtre de contexte et tokens" data-act="Acte 1 · Sous le capot">
         <div class="slide-header">
           <span class="act-badge">Acte 1 &middot; Sous le capot</span>
-          <span class="slide-num-pill">03 / 19</span>
+          <span class="slide-num-pill">03 / 22</span>
         </div>
         <h2>1. Fenêtre de contexte et tokens</h2>
         <div class="body-col">
@@ -821,7 +888,7 @@
       <section class="slide" data-title="2. Formatage spécial pour les agents" data-act="Acte 1 · Sous le capot">
         <div class="slide-header">
           <span class="act-badge">Acte 1 &middot; Sous le capot</span>
-          <span class="slide-num-pill">04 / 19</span>
+          <span class="slide-num-pill">04 / 22</span>
         </div>
         <h2>2. Les LLM sont entraînés avec un formatage spécial</h2>
         <div class="body-col">
@@ -861,7 +928,7 @@
       <section class="slide" data-title="3. Le harness (abusivement appelé agent)" data-act="Acte 1 · Sous le capot">
         <div class="slide-header">
           <span class="act-badge">Acte 1 &middot; Sous le capot</span>
-          <span class="slide-num-pill">05 / 19</span>
+          <span class="slide-num-pill">05 / 22</span>
         </div>
         <h2>3. Le harness (abusivement appelé « agent »)</h2>
         <div class="grid-2-wide" style="flex:1;align-items:center;">
@@ -949,7 +1016,7 @@
       <section class="slide" data-title="4. Les outils (tools)" data-act="Acte 2 · Les briques">
         <div class="slide-header">
           <span class="act-badge act-2">Acte 2 &middot; Les briques</span>
-          <span class="slide-num-pill">06 / 19</span>
+          <span class="slide-num-pill">06 / 22</span>
         </div>
         <h2>4. Les outils (tools)</h2>
         <div class="body-col">
@@ -983,7 +1050,7 @@
       <section class="slide" data-title="4. Sécurité et validation des outils" data-act="Acte 2 · Les briques">
         <div class="slide-header">
           <span class="act-badge act-2">Acte 2 &middot; Les briques</span>
-          <span class="slide-num-pill">07 / 19</span>
+          <span class="slide-num-pill">07 / 22</span>
         </div>
         <h2>4. Sécurité et validation des outils</h2>
         <div class="body-col">
@@ -1016,7 +1083,7 @@
       <section class="slide" data-title="5. Le system prompt" data-act="Acte 2 · Les briques">
         <div class="slide-header">
           <span class="act-badge act-2">Acte 2 &middot; Les briques</span>
-          <span class="slide-num-pill">08 / 19</span>
+          <span class="slide-num-pill">08 / 22</span>
         </div>
         <h2>5. Le system prompt</h2>
         <div class="grid-2-wide" style="flex:1;align-items:center;">
@@ -1057,7 +1124,7 @@
       <section class="slide" data-title="6. Les compétences (skills)" data-act="Acte 2 · Les briques">
         <div class="slide-header">
           <span class="act-badge act-2">Acte 2 &middot; Les briques</span>
-          <span class="slide-num-pill">09 / 19</span>
+          <span class="slide-num-pill">09 / 22</span>
         </div>
         <h2>6. Les compétences (skills)</h2>
         <div class="body-col">
@@ -1089,7 +1156,7 @@
       <section class="slide" data-title="7. Qu'est-ce qu'un agent ?" data-act="Acte 2 · Les briques">
         <div class="slide-header">
           <span class="act-badge act-2">Acte 2 &middot; Les briques</span>
-          <span class="slide-num-pill">10 / 19</span>
+          <span class="slide-num-pill">10 / 22</span>
         </div>
         <h2>7. Qu'est-ce qu'un agent ?</h2>
         <div class="body-col" style="gap:14px;">
@@ -1142,7 +1209,7 @@
       <section class="slide" data-title="7. Mesurer la performance : benchmarks et usage réel" data-act="Acte 2 · Les briques">
         <div class="slide-header">
           <span class="act-badge act-2">Acte 2 &middot; Les briques</span>
-          <span class="slide-num-pill">11 / 19</span>
+          <span class="slide-num-pill">11 / 22</span>
         </div>
         <h2>7. Mesurer la performance : benchmarks et usage réel</h2>
         <div class="grid-2" style="flex:1;">
@@ -1171,7 +1238,7 @@
       <section class="slide" data-title="8. Agents spécialisés et sous-agents" data-act="Acte 3 · Ingénierie & coûts">
         <div class="slide-header">
           <span class="act-badge act-3">Acte 3 &middot; Ingénierie &amp; coûts</span>
-          <span class="slide-num-pill">12 / 19</span>
+          <span class="slide-num-pill">12 / 22</span>
         </div>
         <h2>8. Agents spécialisés et sous-agents</h2>
         <div class="grid-2" style="flex:1;">
@@ -1219,7 +1286,7 @@
       <section class="slide" data-title="9. Fonctionnalités typiques du harness" data-act="Acte 3 · Ingénierie & coûts">
         <div class="slide-header">
           <span class="act-badge act-3">Acte 3 &middot; Ingénierie &amp; coûts</span>
-          <span class="slide-num-pill">13 / 19</span>
+          <span class="slide-num-pill">13 / 22</span>
         </div>
         <h2>9. Fonctionnalités typiques du harness</h2>
         <div class="body-col">
@@ -1253,7 +1320,7 @@
       <section class="slide" data-title="10. Qu'est-ce que le cache de tokens (KV Cache) ?" data-act="Acte 3 · Ingénierie & coûts">
         <div class="slide-header">
           <span class="act-badge act-3">Acte 3 &middot; Ingénierie &amp; coûts</span>
-          <span class="slide-num-pill">14 / 19</span>
+          <span class="slide-num-pill">14 / 22</span>
         </div>
         <h2>10. Qu'est-ce que le cache de tokens (KV Cache) ?</h2>
         <div class="body-col">
@@ -1303,7 +1370,7 @@
       <section class="slide" data-title="10. KV Cache : impact concret et coûts" data-act="Acte 3 · Ingénierie & coûts">
         <div class="slide-header">
           <span class="act-badge act-3">Acte 3 &middot; Ingénierie &amp; coûts</span>
-          <span class="slide-num-pill">15 / 19</span>
+          <span class="slide-num-pill">15 / 22</span>
         </div>
         <h2>10. KV Cache : impact concret et coûts</h2>
         <div class="body-col">
@@ -1337,7 +1404,7 @@
       <section class="slide" data-title="11. Workflows vs Agents" data-act="Acte 3 · Ingénierie & coûts">
         <div class="slide-header">
           <span class="act-badge act-3">Acte 3 &middot; Ingénierie &amp; coûts</span>
-          <span class="slide-num-pill">16 / 19</span>
+          <span class="slide-num-pill">16 / 22</span>
         </div>
         <h2>11. Workflows vs Agents : quand ne <em>pas</em> utiliser d'agent</h2>
         <div class="grid-2" style="flex:1;">
@@ -1393,7 +1460,7 @@
       <section class="slide" data-title="12. La température" data-act="Acte 4 · Concepts avancés">
         <div class="slide-header">
           <span class="act-badge act-4">Acte 4 &middot; Concepts avancés</span>
-          <span class="slide-num-pill">17 / 19</span>
+          <span class="slide-num-pill">17 / 22</span>
         </div>
         <h2>12. La température</h2>
         <div class="grid-2-wide" style="flex:1;align-items:center;">
@@ -1432,7 +1499,7 @@
       <section class="slide" data-title="13. La distillation" data-act="Acte 4 · Concepts avancés">
         <div class="slide-header">
           <span class="act-badge act-4">Acte 4 &middot; Concepts avancés</span>
-          <span class="slide-num-pill">18 / 19</span>
+          <span class="slide-num-pill">18 / 22</span>
         </div>
         <h2>13. La distillation</h2>
         <div class="body-col">
@@ -1484,7 +1551,7 @@
       <section class="slide" data-title="14. Fine-tuning (SFT) et entraînement par renforcement (RL)" data-act="Acte 4 · Concepts avancés">
         <div class="slide-header">
           <span class="act-badge act-4">Acte 4 &middot; Concepts avancés</span>
-          <span class="slide-num-pill">19 / 19</span>
+          <span class="slide-num-pill">19 / 22</span>
         </div>
         <h2>14. Fine-tuning (SFT) et entraînement par renforcement (RL)</h2>
         <div class="body-col">
@@ -1517,6 +1584,181 @@
           </div>
         </div>
       </section>
+
+      <!-- SLIDE 20: 15. LE GOULOT D'ETRANGLEMENT -->
+      <section class="slide" data-title="15. Le goulot d'étranglement mémoire" data-act="Acte 5 · Mémoire VRAM">
+        <div class="slide-header">
+          <span class="act-badge act-5">Acte 5 &middot; Mémoire VRAM</span>
+          <span class="slide-num-pill">20 / 22</span>
+        </div>
+        <h2>15. Mémoire VRAM : le goulot d'étranglement</h2>
+        <div class="body-col" style="gap:15px;">
+          <p class="lead">
+            Le calcul d'inférence lors de la génération n'est pas très complexe ; le vrai goulot d'étranglement est la <strong>bande passante mémoire</strong> et le nombre de <strong>paramètres activés</strong> par token.
+          </p>
+          <div class="grid-2">
+            <div class="card rose">
+              <span class="tag rose">Modèle dense</span>
+              <h3>Qwen3.8 27B</h3>
+              <p><strong>Tous les paramètres</strong> sont activés à chaque token et doivent traverser le bus mémoire.</p>
+              <p style="font-family:var(--font-mono);font-size:15px;color:var(--text-main);margin-top:4px;">27 Md totaux &rarr; 27 Md actifs / token</p>
+            </div>
+            <div class="card emerald">
+              <span class="tag emerald">Modèle sparse (MoE)</span>
+              <h3>DeepSeek-V4.1-Flash</h3>
+              <p>Seule une <strong>fraction des paramètres</strong> (quelques experts) est activée pour chaque token.</p>
+              <p style="font-family:var(--font-mono);font-size:15px;color:var(--text-main);margin-top:4px;">763 Md totaux &rarr; 13 Md actifs / token</p>
+            </div>
+          </div>
+          <div class="svg-box" style="padding:14px 18px;">
+            <svg viewBox="0 0 980 110" xmlns="http://www.w3.org/2000/svg">
+              <text x="16" y="34" fill="currentColor" font-size="14" font-weight="700">Qwen3.8 27B (Dense)</text>
+              <rect x="250" y="16" width="540" height="26" rx="7" fill="rgba(251,113,133,0.28)" stroke="#fb7185" stroke-width="1.5"/>
+              <text x="520" y="34" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">27 Md lus sur le bus / token</text>
+
+              <text x="16" y="84" fill="currentColor" font-size="14" font-weight="700">DeepSeek-V4.1-Flash (MoE)</text>
+              <rect x="250" y="66" width="700" height="26" rx="7" fill="rgba(148,163,184,0.12)" stroke="rgba(148,163,184,0.35)" stroke-dasharray="4 3"/>
+              <rect x="250" y="66" width="260" height="26" rx="7" fill="rgba(52,211,153,0.32)" stroke="#34d399" stroke-width="1.5"/>
+              <text x="380" y="84" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">13 Md lus / token</text>
+              <text x="730" y="84" text-anchor="middle" fill="currentColor" opacity="0.7" font-size="12">750 Md au repos</text>
+            </svg>
+          </div>
+          <div class="callout warn">
+            <div><strong>Paradoxe fréquent :</strong> un modèle plus petit peut être <strong>plus lent</strong> qu'un très gros modèle MoE s'il est dense.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 21: 16. LE MATERIEL -->
+      <section class="slide" data-title="16. Le matériel (FP16)" data-act="Acte 5 · Mémoire VRAM">
+        <div class="slide-header">
+          <span class="act-badge act-5">Acte 5 &middot; Mémoire VRAM</span>
+          <span class="slide-num-pill">21 / 22</span>
+        </div>
+        <h2>16. Le matériel : bande passante et plafonds en FP16</h2>
+        <div class="body-col" style="gap:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;">
+            <p style="font-size:16.5px;">En <strong>FP16 / BF16 (2 octets/param)</strong> : <code>A27B</code> lit <strong>54 Go/token</strong> &middot; <code>A13B</code> lit <strong>26 Go/token</strong>.</p>
+            <code style="font-size:14.5px;padding:5px 10px;">max t/s &approx; Bande passante / (Params actifs &times; 2 o)</code>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Matériel</th>
+                  <th>Mémoire</th>
+                  <th class="num">Bande passante</th>
+                  <th class="num">Max A27B (FP16)</th>
+                  <th class="num">Max A13B (FP16)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Mémoire unifiée (128 bits)</strong></td>
+                  <td>LPDDR5X</td>
+                  <td class="num">~150 Go/s</td>
+                  <td class="num">~3 t/s</td>
+                  <td class="num">~6 t/s*</td>
+                </tr>
+                <tr>
+                  <td><strong>NVIDIA RTX 4080 (16 Go)</strong></td>
+                  <td>GDDR6X</td>
+                  <td class="num">~717 Go/s</td>
+                  <td class="num">~13 t/s*</td>
+                  <td class="num">~28 t/s*</td>
+                </tr>
+                <tr>
+                  <td><strong>NVIDIA RTX 5090 (32 Go)</strong></td>
+                  <td>GDDR7</td>
+                  <td class="num">~1 792 Go/s</td>
+                  <td class="num">~33 t/s*</td>
+                  <td class="num">~69 t/s*</td>
+                </tr>
+                <tr>
+                  <td><strong>NVIDIA B300 (288 Go)</strong></td>
+                  <td>HBM3E</td>
+                  <td class="num">~8 000 Go/s</td>
+                  <td class="num"><strong>~148 t/s</strong></td>
+                  <td class="num"><strong>~308 t/s*</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="grid-2">
+            <div class="callout">
+              <div><strong>Échelle supérieure :</strong> la mémoire unifiée 256 bits (ex. Ryzen AI Max+) atteint <strong>~256 Go/s</strong> (~5 / ~10 t/s en FP16). En pratique, le débit réel atteint ~70–85 % du plafond.</div>
+            </div>
+            <div class="callout danger">
+              <div><strong>(*) Contrainte de capacité :</strong> en FP16, A27B pèse <strong>~54 Go</strong> (trop grand pour 16–32 Go) et 763B pèse <strong>~1,5 To</strong> (~400 Go même en 4 bits) : il faut un serveur multi-GPU.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 22: 17. LA QUANTIFICATION -->
+      <section class="slide" data-title="17. La quantification (NVIDIA B300 &amp; NVFP4)" data-act="Acte 5 · Mémoire VRAM">
+        <div class="slide-header">
+          <span class="act-badge act-5">Acte 5 &middot; Mémoire VRAM</span>
+          <span class="slide-num-pill">22 / 22</span>
+        </div>
+        <h2>17. La quantification : compresser pour accélérer</h2>
+        <div class="body-col" style="gap:15px;">
+          <div class="grid-2" style="gap:16px;">
+            <div class="card cyan" style="padding:16px 20px;gap:6px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <h3 style="margin:0;">Quantification 8 bits (1 o/param)</h3>
+                <span class="tag cyan">~2&times; débit</span>
+              </div>
+              <p style="font-size:16px;">Préserve la quasi-totalité des performances du modèle tout en divisant l'empreinte mémoire par 2.</p>
+            </div>
+            <div class="card emerald" style="padding:16px 20px;gap:6px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <h3 style="margin:0;">Quantification 4 bits (0,5 o/param)</h3>
+                <span class="tag emerald">~4&times; débit</span>
+              </div>
+              <p style="font-size:16px;">Légère baisse de qualité mais souvent suffisante en pratique, tout en divisant la mémoire par 4.</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>NVIDIA B300 (288 Go &middot; ~8 000 Go/s)</th>
+                  <th class="num">Octets / param</th>
+                  <th class="num">A27B (Poids / Max t/s)</th>
+                  <th class="num">A13B &middot; 763B (Poids / Max t/s)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>FP16</strong></td>
+                  <td class="num">2 o</td>
+                  <td class="num">~54 Go / ~148 t/s</td>
+                  <td class="num">~1,5 To* / ~308 t/s*</td>
+                </tr>
+                <tr>
+                  <td><strong>Q8</strong></td>
+                  <td class="num">1 o</td>
+                  <td class="num">~27 Go / <strong>~296 t/s</strong></td>
+                  <td class="num">~763 Go* / ~615 t/s*</td>
+                </tr>
+                <tr>
+                  <td><strong>Q4</strong></td>
+                  <td class="num">0,5 o</td>
+                  <td class="num">~14 Go / <strong>~590 t/s</strong></td>
+                  <td class="num">~382 Go* / <strong>~1 230 t/s*</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout good">
+            <div><strong>NVFP4 (NVIDIA Blackwell) :</strong> sur RTX 50xx et B200/B300, le format flottant 4 bits matériel utilise une mise à l'échelle par blocs fine — offrant une meilleure qualité et un débit Q4 supérieur aux autres fabricants.</div>
+          </div>
+          <p style="font-size:13.5px;color:var(--text-dim);">
+            <strong>(*)</strong> Dépasse un seul B300 de 288 Go (763B demande ~6&times; B300 en FP16, ~3&times; en Q8 ou ~2&times; en Q4, avec bande passante agrégée en multi-GPU).
+          </p>
+        </div>
+      </section>
     </div>
   </div>
 
@@ -1524,7 +1766,7 @@
 
   <div class="hud-controls" role="toolbar" aria-label="Contrôles de présentation">
     <button class="hud-btn" id="btnPrev" title="Diapositive précédente">&larr;</button>
-    <span class="hud-counter" id="hudCounter">1 / 19</span>
+    <span class="hud-counter" id="hudCounter">1 / 22</span>
     <button class="hud-btn" id="btnNext" title="Diapositive suivante">&rarr;</button>
     <button class="hud-btn" id="btnOverview" title="Vue d'ensemble (O)">Grille</button>
     <button class="hud-btn" id="btnTheme" title="Changer de thème (T)">Thème</button>
