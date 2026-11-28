@@ -16,6 +16,7 @@ f(conversation = list of messages) -> next message
 - **An LLM is stateless:** it has no built-in memory between calls. On every single call, the **entire conversation** must be sent to the LLM.
 - **Non-determinism:** running the exact same conversation twice can produce slightly different paths or outputs.
 - The **context** (context window) is the largest conversation the LLM can handle. It must fit both the entire conversation history and the newly predicted message.
+  - *Side note (*context rot*):* even before hitting this hard limit, reasoning quality tends to degrade as the conversation fills up.
 - From the LLM's point of view, everything is text represented as **tokens**.
   - A token is a numeric ID specific to the model's tokenizer (the mapping between text and tokens varies by model family).
   - A typical token is roughly 3 to 4 characters.
@@ -163,7 +164,6 @@ Instead, we create **specialized agents** for distinct task categories (e.g., co
 ## 9. Typical harness features
 
 - **Memory:** a tool allowing the agent to "take notes" and read them back later, either later in the same conversation or in future conversations (bridging the LLM's statelessness).
-- **Context rot:** even before hitting the hard context window limit, reasoning quality degrades as noisy tool outputs and dead ends accumulate.
 - **Context compaction:** when a conversation grows too large or approaches the context limit, older messages are summarized using the LLM.
   - The **system prompt** and the **initial user message** are always preserved.
   - Not everything is sent or kept verbatim: chains of thought and tool calls/results are usually truncated to reduce **prefill cost** and keep the context clean.

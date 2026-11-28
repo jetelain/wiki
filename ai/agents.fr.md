@@ -16,6 +16,7 @@ f(conversation = liste de messages) -> message suivant
 - **Un LLM est sans état (*stateless*) :** il ne conserve aucune mémoire intégrée entre deux appels. À chaque appel, **toute la conversation** doit lui être renvoyée.
 - **Non-déterminisme :** exécuter exactement la même conversation deux fois peut produire des chemins ou des résultats légèrement différents.
 - Le **contexte** (fenêtre de contexte) correspond à la plus grande conversation que le LLM peut traiter. Il doit pouvoir contenir l'intégralité de l'historique de la conversation ainsi que le message prédit.
+  - *Remarque (*context rot*) :* bien avant d'atteindre cette limite maximale, la qualité du raisonnement tend à se dégrader à mesure que la conversation se remplit.
 - Du point de vue du LLM, tout est texte représenté sous forme de **tokens**.
   - Un token est un identifiant numérique propre au tokenizer du modèle (la transformation texte ↔ tokens est spécifique à chaque famille de modèles).
   - Un token typique représente environ 3 à 4 caractères.
@@ -163,7 +164,6 @@ C'est pourquoi il faut créer **différents agents spécialisés** selon les cat
 ## 9. Fonctionnalités typiques
 
 - **Mémoire :** un outil classique du harness permet à l'agent de « prendre des notes » qu'il pourra relire plus tard (dans la même conversation ou lors d'une autre conversation), compensant ainsi l'absence d'état du LLM.
-- **Dégradation du contexte (*context rot*) :** bien avant d'atteindre la limite maximale de la fenêtre de contexte, la qualité du raisonnement diminue à mesure que les sorties d'outils volumineuses et les impasses s'accumulent.
 - **Compaction du contexte :** lorsque la conversation devient trop longue ou approche de la limite de contexte, les anciens messages sont résumés à l'aide du LLM.
   - Le **system prompt** et le **message initial de l'utilisateur** sont toujours conservés.
   - Tout n'est pas renvoyé ou gardé tel quel : les chaînes de pensée ainsi que les appels d'outils et leurs résultats sont généralement tronqués pour réduire le coût de pré-remplissage (*prefill*) et garder un contexte propre.

@@ -881,6 +881,9 @@
               </ul>
             </div>
           </div>
+          <div class="callout warn" style="padding:12px 18px;font-size:15.5px;">
+            <div><strong>Remarque (<em>context rot</em>) :</strong> bien avant d'atteindre la limite maximale de la fenêtre de contexte, la qualité du raisonnement tend à se dégrader à mesure que la conversation se remplit.</div>
+          </div>
         </div>
       </section>
 
@@ -1290,18 +1293,12 @@
         </div>
         <h2>9. Fonctionnalités typiques du harness</h2>
         <div class="body-col">
-          <div class="grid-3">
+          <div class="grid-2">
             <div class="card emerald">
               <span class="tag emerald">Persistance</span>
               <h3>Mémoire par outils</h3>
               <p>Un outil dédié permet à l'agent de <strong>« prendre des notes »</strong> et de les relire plus tard (dans la même session ou lors d'une session future).</p>
               <p style="margin-top:auto;"><em>Compense le caractère stateless du LLM.</em></p>
-            </div>
-            <div class="card rose">
-              <span class="tag rose">Qualité</span>
-              <h3>Dégradation (context rot)</h3>
-              <p>Bien avant d'atteindre la limite maximale de tokens, la qualité de raisonnement chute lorsque les sorties d'outils volumineuses et les impasses s'accumulent.</p>
-              <p style="margin-top:auto;"><em>Plus long ne veut pas dire plus fiable.</em></p>
             </div>
             <div class="card cyan">
               <span class="tag cyan">Gestion de limite</span>
