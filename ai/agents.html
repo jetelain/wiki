@@ -1,0 +1,1959 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Demystifying AI Agents</title>
+  <style>
+    :root {
+      --bg-outer: #060913;
+      --bg-stage: #0b1020;
+      --bg-card: #131b31;
+      --bg-card-alt: #18223d;
+      --bg-code: #090e1c;
+      --border: rgba(148, 163, 184, 0.18);
+      --border-strong: rgba(148, 163, 184, 0.32);
+      --text-main: #edf2ff;
+      --text-muted: #9fb0d1;
+      --text-dim: #7386ab;
+      --accent: #6366f1;
+      --accent-soft: rgba(99, 102, 241, 0.16);
+      --cyan: #22d3ee;
+      --cyan-soft: rgba(34, 211, 238, 0.14);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.14);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.14);
+      --rose: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.15);
+      --violet: #a78bfa;
+      --violet-soft: rgba(167, 139, 250, 0.15);
+      --shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "Cascadia Code", "JetBrains Mono", "Fira Code", Consolas, monospace;
+    }
+
+    html[data-theme="light"] {
+      --bg-outer: #e2e8f0;
+      --bg-stage: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-alt: #f1f5f9;
+      --bg-code: #0f172a;
+      --border: rgba(15, 23, 42, 0.12);
+      --border-strong: rgba(15, 23, 42, 0.24);
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-dim: #64748b;
+      --accent: #4f46e5;
+      --accent-soft: rgba(79, 70, 229, 0.10);
+      --cyan: #0891b2;
+      --cyan-soft: rgba(8, 145, 178, 0.10);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.10);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.12);
+      --rose: #e11d48;
+      --rose-soft: rgba(225, 29, 72, 0.10);
+      --violet: #7c3aed;
+      --violet-soft: rgba(124, 58, 237, 0.10);
+      --shadow: 0 20px 50px rgba(15, 23, 42, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-outer);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    .deck-viewport {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .stage-scaler {
+      position: relative;
+      width: 1280px;
+      height: 720px;
+      transform-origin: center center;
+      flex-shrink: 0;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      width: 1280px;
+      height: 720px;
+      background: var(--bg-stage);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      padding: 58px 64px 54px;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(10px) scale(0.992);
+      transition: opacity 0.24s ease, transform 0.24s ease, visibility 0.24s ease;
+      overflow: hidden;
+    }
+
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0) scale(1);
+      z-index: 2;
+    }
+
+    /* Subtle radial ambient glow */
+    .slide::before {
+      content: "";
+      position: absolute;
+      inset: -120px -120px auto auto;
+      width: 480px;
+      height: 480px;
+      background: radial-gradient(circle, var(--accent-soft) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .slide > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Progress bar at very top of stage */
+    .progress-track {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: rgba(148, 163, 184, 0.12);
+      z-index: 20;
+      border-radius: 18px 18px 0 0;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 5%;
+      background: linear-gradient(90deg, var(--accent), var(--cyan));
+      transition: width 0.28s ease;
+    }
+
+    /* Header / Act badge */
+    .slide-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .act-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      background: var(--cyan-soft);
+      border: 1px solid rgba(34, 211, 238, 0.26);
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+
+    .act-badge.act-2 {
+      color: var(--accent);
+      background: var(--accent-soft);
+      border-color: rgba(99, 102, 241, 0.28);
+    }
+
+    .act-badge.act-3 {
+      color: var(--emerald);
+      background: var(--emerald-soft);
+      border-color: rgba(52, 211, 153, 0.28);
+    }
+
+    .act-badge.act-4 {
+      color: var(--amber);
+      background: var(--amber-soft);
+      border-color: rgba(251, 191, 36, 0.28);
+    }
+
+    .act-badge.act-5 {
+      color: var(--rose);
+      background: var(--rose-soft);
+      border-color: rgba(251, 113, 133, 0.28);
+    }
+
+    /* Data tables */
+    .table-wrap {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 15px;
+    }
+
+    table.data-table th {
+      text-align: left;
+      font-size: 12.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--cyan);
+      background: var(--bg-card-alt);
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-strong);
+    }
+
+    table.data-table td {
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    table.data-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    table.data-table td.num,
+    table.data-table th.num {
+      text-align: right;
+      font-family: var(--font-mono);
+    }
+
+    table.data-table td strong {
+      color: var(--text-main);
+    }
+
+    table.data-table.compact th {
+      padding: 7px 12px;
+      font-size: 12px;
+    }
+
+    table.data-table.compact td {
+      padding: 6px 12px;
+      font-size: 14px;
+    }
+
+    .slide-num-pill {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--text-dim);
+    }
+
+    h1 {
+      font-size: 56px;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      font-weight: 800;
+      margin-bottom: 18px;
+    }
+
+    h2 {
+      font-size: 34px;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      font-weight: 750;
+      margin-bottom: 18px;
+    }
+
+    h3 {
+      font-size: 19px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    p {
+      font-size: 18px;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+
+    .lead {
+      font-size: 21px;
+      line-height: 1.48;
+      color: var(--text-muted);
+      max-width: 920px;
+    }
+
+    strong {
+      color: var(--text-main);
+      font-weight: 700;
+    }
+
+    em {
+      color: var(--cyan);
+      font-style: italic;
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      background: var(--accent-soft);
+      color: var(--text-main);
+      padding: 2px 7px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+
+    .code-block {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      line-height: 1.5;
+      background: var(--bg-code);
+      color: #e2e8f0;
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 16px 22px;
+      user-select: text;
+    }
+
+    /* Layout helpers */
+    .body-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 18px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .grid-2-wide {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 24px;
+      align-items: stretch;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .grid-2x2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card.accent { border-top: 3px solid var(--accent); }
+    .card.cyan { border-top: 3px solid var(--cyan); }
+    .card.emerald { border-top: 3px solid var(--emerald); }
+    .card.amber { border-top: 3px solid var(--amber); }
+    .card.rose { border-top: 3px solid var(--rose); }
+    .card.violet { border-top: 3px solid var(--violet); }
+
+    .card p, .card li {
+      font-size: 16.5px;
+      line-height: 1.46;
+      color: var(--text-muted);
+    }
+
+    ul.clean {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    ul.clean li {
+      position: relative;
+      padding-left: 20px;
+      font-size: 17px;
+      line-height: 1.46;
+      color: var(--text-muted);
+    }
+
+    ul.clean li::before {
+      content: "•";
+      position: absolute;
+      left: 2px;
+      color: var(--cyan);
+      font-weight: 900;
+    }
+
+    .callout {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 16px 20px;
+      border-radius: 12px;
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--accent);
+      font-size: 16.5px;
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+
+    .callout.warn {
+      border-left-color: var(--amber);
+      background: var(--amber-soft);
+    }
+
+    .callout.danger {
+      border-left-color: var(--rose);
+      background: var(--rose-soft);
+    }
+
+    .callout.good {
+      border-left-color: var(--emerald);
+      background: var(--emerald-soft);
+    }
+
+    .tag {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      width: fit-content;
+    }
+
+    .tag.cyan { background: var(--cyan-soft); color: var(--cyan); }
+    .tag.emerald { background: var(--emerald-soft); color: var(--emerald); }
+    .tag.amber { background: var(--amber-soft); color: var(--amber); }
+    .tag.rose { background: var(--rose-soft); color: var(--rose); }
+    .tag.violet { background: var(--violet-soft); color: var(--violet); }
+
+    /* Title slide */
+    .title-slide {
+      justify-content: center;
+      gap: 24px;
+      padding: 70px 76px;
+    }
+
+    .title-kicker {
+      font-size: 15px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--cyan);
+    }
+
+    .title-gradient {
+      background: linear-gradient(120deg, var(--text-main) 25%, var(--cyan) 70%, var(--accent) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .roadmap-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .roadmap-pill {
+      text-align: left;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 15px;
+      cursor: pointer;
+      color: var(--text-main);
+      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+      font-family: inherit;
+    }
+
+    .roadmap-pill:hover {
+      transform: translateY(-3px);
+      border-color: var(--cyan);
+      background: var(--bg-card-alt);
+    }
+
+    .roadmap-pill .num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--cyan);
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .roadmap-pill .title {
+      font-size: 16px;
+      font-weight: 700;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .roadmap-pill .desc {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      line-height: 1.35;
+      display: block;
+    }
+
+    /* Visual context bar */
+    .ctx-bar-wrap {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 22px;
+    }
+
+    .ctx-bar {
+      display: flex;
+      height: 46px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+      margin-top: 10px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .ctx-seg {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 12px;
+      white-space: nowrap;
+    }
+
+    /* SVG helpers */
+    .svg-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .svg-box svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* Bottom floating controls */
+    .hud-controls {
+      position: fixed;
+      right: 18px;
+      bottom: 16px;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(11, 16, 32, 0.82);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      padding: 5px 8px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    html[data-theme="light"] .hud-controls {
+      background: rgba(255, 255, 255, 0.88);
+    }
+
+    .hud-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.15s ease;
+    }
+
+    .hud-btn:hover {
+      background: var(--accent-soft);
+    }
+
+    .hud-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    .hud-counter {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--text-muted);
+      padding: 0 6px;
+      min-width: 56px;
+      text-align: center;
+    }
+
+    .hud-hint {
+      position: fixed;
+      left: 18px;
+      bottom: 20px;
+      z-index: 35;
+      font-size: 12px;
+      color: var(--text-dim);
+      background: rgba(11, 16, 32, 0.6);
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+
+    html[data-theme="light"] .hud-hint {
+      background: rgba(255, 255, 255, 0.78);
+    }
+
+    /* Overview modal */
+    .overview-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(6, 9, 19, 0.92);
+      backdrop-filter: blur(12px);
+      display: none;
+      flex-direction: column;
+      padding: 28px 36px;
+      overflow-y: auto;
+    }
+
+    html[data-theme="light"] .overview-overlay {
+      background: rgba(241, 245, 249, 0.95);
+    }
+
+    .overview-overlay.open {
+      display: flex;
+    }
+
+    .overview-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 14px;
+    }
+
+    .ov-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      text-align: left;
+      cursor: pointer;
+      color: var(--text-main);
+      font-family: inherit;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ov-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--cyan);
+    }
+
+    .ov-card.current {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+
+    .ov-card .ov-meta {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    .ov-card .ov-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    /* Print / PDF export */
+    @media print {
+      @page {
+        size: 1280px 720px;
+        margin: 0;
+      }
+
+      html, body {
+        width: auto;
+        height: auto;
+        overflow: visible;
+        background: #ffffff;
+      }
+
+      .deck-viewport {
+        display: block;
+        width: auto;
+        height: auto;
+        overflow: visible;
+      }
+
+      .stage-scaler {
+        transform: none !important;
+        width: auto;
+        height: auto;
+      }
+
+      .slide {
+        position: relative !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+        transform: none !important;
+        page-break-after: always;
+        break-after: page;
+        border-radius: 0;
+        box-shadow: none;
+        margin: 0;
+      }
+
+      .progress-track,
+      .hud-controls,
+      .hud-hint,
+      .overview-overlay {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="deck-viewport" id="viewport">
+    <div class="stage-scaler" id="stage">
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+      <!-- SLIDE 1: TITLE -->
+      <section class="slide title-slide active" data-title="Demystifying AI Agents" data-act="Introduction">
+        <div class="title-kicker">Technical Presentation &bull; Generative AI</div>
+        <h1 class="title-gradient">Demystifying AI Agents</h1>
+        <p class="lead">
+          What an AI agent actually is, how its building blocks fit together, and what really happens under the hood during execution.
+        </p>
+        <div class="roadmap-grid">
+          <button class="roadmap-pill" data-goto="2">
+            <span class="num">ACT 1 &bull; SLIDES 2–5</span>
+            <span class="title">Under the hood</span>
+            <span class="desc">LLM predictor, tokens, special formatting, and the harness loop.</span>
+          </button>
+          <button class="roadmap-pill" data-goto="6">
+            <span class="num">ACT 2 &bull; SLIDES 6–11</span>
+            <span class="title">Building blocks</span>
+            <span class="desc">Tools, security, system prompt, skills, anatomy, and metrics.</span>
+          </button>
+          <button class="roadmap-pill" data-goto="12">
+            <span class="num">ACT 3 &bull; SLIDES 12–16</span>
+            <span class="title">Engineering &amp; cost</span>
+            <span class="desc">Sub-agents, memory, compaction, KV Cache, and workflows.</span>
+          </button>
+          <button class="roadmap-pill" data-goto="17">
+            <span class="num">ACT 4 &bull; SLIDES 17–19</span>
+            <span class="title">Advanced concepts</span>
+            <span class="desc">Temperature, distillation, fine-tuning (SFT), and RL.</span>
+          </button>
+          <button class="roadmap-pill" data-goto="20">
+            <span class="num">ACT 5 &bull; SLIDES 20–22</span>
+            <span class="title">VRAM Memory</span>
+            <span class="desc">Memory bandwidth, dense vs. MoE, hardware, and quantization.</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- SLIDE 2: 1. LLM MESSAGE PREDICTOR -->
+      <section class="slide" data-title="1. An LLM is a message predictor" data-act="Act 1 · Under the hood">
+        <div class="slide-header">
+          <span class="act-badge">Act 1 &middot; Under the hood</span>
+          <span class="slide-num-pill">02 / 22</span>
+        </div>
+        <h2>1. An LLM is a message predictor</h2>
+        <div class="body-col">
+          <div class="code-block">f(conversation = list of messages) &rarr; next message</div>
+          <div class="grid-3">
+            <div class="card cyan">
+              <span class="tag cyan">Inference</span>
+              <h3>Probabilistic prediction</h3>
+              <p>The model predicts the most likely next message in a conversation — which is why running it is called <strong>inference</strong>.</p>
+            </div>
+            <div class="card accent">
+              <span class="tag">Stateless</span>
+              <h3>No built-in memory</h3>
+              <p>The LLM retains nothing between calls: on every single request, the <strong>entire conversation</strong> must be sent again.</p>
+            </div>
+            <div class="card amber">
+              <span class="tag amber">Non-determinism</span>
+              <h3>Output variability</h3>
+              <p>Running the exact same conversation twice can produce slightly different reasoning paths or outputs.</p>
+            </div>
+          </div>
+          <div class="callout">
+            <strong>Key insight:</strong> on its own, an LLM does not "chat" or take action — it is a stateless text function invoked on demand.
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 3: 1. CONTEXT WINDOW & TOKENS -->
+      <section class="slide" data-title="1. Context window and tokens" data-act="Act 1 · Under the hood">
+        <div class="slide-header">
+          <span class="act-badge">Act 1 &middot; Under the hood</span>
+          <span class="slide-num-pill">03 / 22</span>
+        </div>
+        <h2>1. Context window and tokens</h2>
+        <div class="body-col">
+          <div class="ctx-bar-wrap">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong>Context window = maximum conversation size the model can handle</strong>
+              <span style="font-family:var(--font-mono);font-size:13.5px;color:var(--text-dim);">Input + Output &le; Max Context</span>
+            </div>
+            <div class="ctx-bar">
+              <div class="ctx-seg" style="width:16%;background:var(--accent-soft);color:var(--accent);">System Prompt</div>
+              <div class="ctx-seg" style="width:46%;background:var(--cyan-soft);color:var(--cyan);">History (messages + tool results)</div>
+              <div class="ctx-seg" style="width:22%;background:var(--emerald-soft);color:var(--emerald);">Predicted message</div>
+              <div class="ctx-seg" style="width:16%;background:rgba(148,163,184,0.08);color:var(--text-dim);">Headroom</div>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="card cyan">
+              <h3>Everything is text, split into tokens</h3>
+              <ul class="clean">
+                <li>A <strong>token</strong> is a numeric ID specific to the model's tokenizer (mapping varies by model family).</li>
+                <li>A typical token is roughly <strong>3 to 4 characters</strong>.</li>
+                <li>Prose, JSON, code, or tool outputs: to the LLM, everything is one continuous sequence of tokens.</li>
+              </ul>
+            </div>
+            <div class="card accent">
+              <h3>Token-by-token generation</h3>
+              <ul class="clean">
+                <li>Under the hood, the LLM does not emit a whole message at once: it predicts <strong>one token at a time</strong>.</li>
+                <li>Each generated token is fed back to predict the next until a special <strong>stop token</strong> ends the message.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="callout warn" style="padding:12px 18px;font-size:15.5px;">
+            <div><strong>Side note (<em>context rot</em>):</strong> even before hitting this hard limit, reasoning quality tends to degrade as the conversation fills up.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 4: 2. SPECIAL FORMATTING -->
+      <section class="slide" data-title="2. Special formatting for agents" data-act="Act 1 · Under the hood">
+        <div class="slide-header">
+          <span class="act-badge">Act 1 &middot; Under the hood</span>
+          <span class="slide-num-pill">04 / 22</span>
+        </div>
+        <h2>2. LLMs are trained with special formatting</h2>
+        <div class="body-col">
+          <p class="lead">Each message predicted by an agentic LLM can contain up to <strong>three structured parts</strong>:</p>
+          <div class="grid-3">
+            <div class="card violet">
+              <span class="tag violet">1. Reasoning</span>
+              <h3>Chain of thought</h3>
+              <p>Internal reasoning where the model breaks down the problem and plans its next step before acting.</p>
+            </div>
+            <div class="card emerald">
+              <span class="tag emerald">2. Response</span>
+              <h3>Message to user</h3>
+              <p>Text addressed to the end user to explain progress, ask for clarification, or deliver the final answer.</p>
+            </div>
+            <div class="card cyan">
+              <span class="tag cyan">3. Action (JSON)</span>
+              <h3>Tool calls</h3>
+              <p>One or more <em>tool calls</em> formatted as JSON requesting external actions to be executed.</p>
+            </div>
+          </div>
+          <div class="grid-3">
+            <div class="callout" style="grid-column:span 1;">
+              <div><strong>Full history:</strong> every predicted message is appended to the conversation.</div>
+            </div>
+            <div class="callout warn" style="grid-column:span 1;">
+              <div><strong>Specific training:</strong> not every LLM can be agentic — it must be trained for tool use and reasoning.</div>
+            </div>
+            <div class="callout good" style="grid-column:span 1;">
+              <div><strong>Dialect translation:</strong> hosts like <strong>vLLM</strong> or <strong>Ollama</strong> translate native formats into standard APIs.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 5: 3. THE HARNESS -->
+      <section class="slide" data-title="3. The harness (often called the agent)" data-act="Act 1 · Under the hood">
+        <div class="slide-header">
+          <span class="act-badge">Act 1 &middot; Under the hood</span>
+          <span class="slide-num-pill">05 / 22</span>
+        </div>
+        <h2>3. The harness (often mistakenly called "the agent")</h2>
+        <div class="grid-2-wide" style="flex:1;align-items:center;">
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            <p class="lead" style="font-size:19px;">
+              The <strong>harness</strong> is a classic computer program that calls the LLM over a standard protocol.
+            </p>
+            <div class="card accent">
+              <h3>Host of the conversation</h3>
+              <ul class="clean">
+                <li>It maintains the message list and sends the conversation to the LLM.</li>
+                <li>If the predicted message contains <strong>tool calls</strong>, it executes them locally or remotely.</li>
+                <li>It appends the tool results as a new message and calls the LLM again.</li>
+                <li><strong>Exit condition:</strong> the loop ends once the LLM replies without tool calls (end of turn).</li>
+              </ul>
+            </div>
+          </div>
+          <div class="svg-box" style="height:100%;">
+            <svg viewBox="0 0 560 410" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <marker id="arr-c" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#22d3ee"/>
+                </marker>
+                <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#a78bfa"/>
+                </marker>
+                <marker id="arr-e" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+                </marker>
+              </defs>
+              <!-- Actors -->
+              <rect x="16" y="16" width="110" height="36" rx="8" fill="rgba(99,102,241,0.18)" stroke="#6366f1"/>
+              <text x="71" y="39" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">User</text>
+
+              <rect x="155" y="16" width="130" height="36" rx="8" fill="rgba(34,211,238,0.18)" stroke="#22d3ee"/>
+              <text x="220" y="39" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">Harness (Host)</text>
+
+              <rect x="315" y="16" width="105" height="36" rx="8" fill="rgba(167,139,250,0.18)" stroke="#a78bfa"/>
+              <text x="367" y="39" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">LLM</text>
+
+              <rect x="446" y="16" width="98" height="36" rx="8" fill="rgba(52,211,153,0.18)" stroke="#34d399"/>
+              <text x="495" y="39" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">Tool</text>
+
+              <!-- Lifelines -->
+              <line x1="71" y1="52" x2="71" y2="392" stroke="rgba(148,163,184,0.35)" stroke-dasharray="4 4"/>
+              <line x1="220" y1="52" x2="220" y2="392" stroke="rgba(148,163,184,0.35)" stroke-dasharray="4 4"/>
+              <line x1="367" y1="52" x2="367" y2="392" stroke="rgba(148,163,184,0.35)" stroke-dasharray="4 4"/>
+              <line x1="495" y1="52" x2="495" y2="392" stroke="rgba(148,163,184,0.35)" stroke-dasharray="4 4"/>
+
+              <!-- Initial prompt -->
+              <line x1="71" y1="84" x2="215" y2="84" stroke="#22d3ee" stroke-width="2" marker-end="url(#arr-c)"/>
+              <text x="143" y="76" text-anchor="middle" fill="currentColor" font-size="11.5">Initial request</text>
+
+              <!-- Loop box -->
+              <rect x="135" y="102" width="416" height="192" rx="10" fill="rgba(34,211,238,0.05)" stroke="rgba(34,211,238,0.45)" stroke-dasharray="6 4"/>
+              <text x="148" y="120" fill="#22d3ee" font-size="11" font-weight="700">LOOP WHILE TOOL CALLS ARE RETURNED</text>
+
+              <line x1="220" y1="146" x2="362" y2="146" stroke="#22d3ee" stroke-width="2" marker-end="url(#arr-c)"/>
+              <text x="293" y="138" text-anchor="middle" fill="currentColor" font-size="11.5">Full conversation</text>
+
+              <line x1="367" y1="184" x2="225" y2="184" stroke="#a78bfa" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr-a)"/>
+              <text x="293" y="176" text-anchor="middle" fill="currentColor" font-size="11.5">Reasoning + Tool call JSON</text>
+
+              <line x1="220" y1="222" x2="490" y2="222" stroke="#34d399" stroke-width="2" marker-end="url(#arr-e)"/>
+              <text x="355" y="214" text-anchor="middle" fill="currentColor" font-size="11.5">Execute tool call</text>
+
+              <line x1="495" y1="256" x2="225" y2="256" stroke="#34d399" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr-e)"/>
+              <text x="355" y="248" text-anchor="middle" fill="currentColor" font-size="11.5">Text result appended to context</text>
+
+              <!-- Final turn -->
+              <line x1="220" y1="322" x2="362" y2="322" stroke="#22d3ee" stroke-width="2" marker-end="url(#arr-c)"/>
+              <text x="293" y="314" text-anchor="middle" fill="currentColor" font-size="11.5">Updated conversation</text>
+
+              <line x1="367" y1="352" x2="225" y2="352" stroke="#a78bfa" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr-a)"/>
+              <text x="293" y="344" text-anchor="middle" fill="currentColor" font-size="11.5">Final message (no tools)</text>
+
+              <line x1="220" y1="382" x2="76" y2="382" stroke="#34d399" stroke-width="2" marker-end="url(#arr-e)"/>
+              <text x="148" y="374" text-anchor="middle" fill="currentColor" font-size="11.5">Display response</text>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 6: 4. THE TOOLS -->
+      <section class="slide" data-title="4. The tools" data-act="Act 2 · Building blocks">
+        <div class="slide-header">
+          <span class="act-badge act-2">Act 2 &middot; Building blocks</span>
+          <span class="slide-num-pill">06 / 22</span>
+        </div>
+        <h2>4. The tools</h2>
+        <div class="body-col">
+          <div class="grid-2">
+            <div class="card accent">
+              <span class="tag">Universal contract</span>
+              <h3>JSON input &rarr; Text output</h3>
+              <ul class="clean">
+                <li>Technically, a tool is anything that accepts <strong>JSON</strong> as input and returns <strong>text</strong> fed back into the conversation.</li>
+                <li>Tools can be <strong>built into</strong> the harness or exposed by external apps via <strong>MCP (Model Context Protocol)</strong>.</li>
+                <li>Typical examples: <code>file_read</code> (sometimes <code>read</code>), <code>bash</code>, or any domain-specific connector.</li>
+              </ul>
+            </div>
+            <div class="card cyan">
+              <span class="tag cyan">Knowledge &amp; RAG</span>
+              <h3>Accessing large knowledge bases</h3>
+              <ul class="clean">
+                <li>An agent does not "know" your codebase or company wiki by magic.</li>
+                <li>It simply calls search tools: <code>grep</code>, file search, or <strong>semantic / vector search (RAG)</strong>.</li>
+                <li>Those tools pull only the relevant excerpts into the conversation.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="callout good">
+            <strong>Unified mental model:</strong> file reads, shell commands, SQL queries, APIs, or RAG — to the LLM, everything works through the exact same tool-calling mechanism.
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 7: 4. TOOL SECURITY AND VALIDATION -->
+      <section class="slide" data-title="4. Tool security and validation" data-act="Act 2 · Building blocks">
+        <div class="slide-header">
+          <span class="act-badge act-2">Act 2 &middot; Building blocks</span>
+          <span class="slide-num-pill">07 / 22</span>
+        </div>
+        <h2>4. Tool security and validation</h2>
+        <div class="body-col">
+          <div class="grid-2x2">
+            <div class="card rose">
+              <span class="tag rose">Probabilistic mistakes</span>
+              <h3>Risks start with tools</h3>
+              <p>An LLM can make wrong predictions and request tool calls capable of <strong>wiping</strong> or <strong>exfiltrating</strong> sensitive data.</p>
+            </div>
+            <div class="card amber">
+              <span class="tag amber">Prompt injection</span>
+              <h3>Everything is text to the LLM</h3>
+              <p>Malicious instructions hidden inside a file, webpage, or email returned by a tool can <strong>hijack</strong> the agent's next tool call.</p>
+            </div>
+            <div class="card accent">
+              <span class="tag">Defense in depth</span>
+              <h3>Validation &amp; isolation</h3>
+              <p>Tool calls must be <strong>strictly validated</strong> and scoped (least privilege). Any general-purpose shell/terminal must be <strong>isolated (sandboxed)</strong>.</p>
+            </div>
+            <div class="card emerald">
+              <span class="tag emerald">Human in the loop</span>
+              <h3>Review the result, not every click</h3>
+              <p>An agent can trigger <strong>&gt; 1 tool call per second</strong>: approving each call is impractical. Humans should validate the <strong>final result</strong> before applying it permanently.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 8: 5. SYSTEM PROMPT -->
+      <section class="slide" data-title="5. System prompt" data-act="Act 2 · Building blocks">
+        <div class="slide-header">
+          <span class="act-badge act-2">Act 2 &middot; Building blocks</span>
+          <span class="slide-num-pill">08 / 22</span>
+        </div>
+        <h2>5. System prompt</h2>
+        <div class="grid-2-wide" style="flex:1;align-items:center;">
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            <div class="card accent">
+              <h3>The very first message</h3>
+              <ul class="clean">
+                <li>Placed at the start of the conversation, <strong>before the first user message</strong>.</li>
+                <li>Gives the LLM a <strong>persona</strong> and general instructions on how to carry out its tasks.</li>
+                <li>Typically contains the definitions and schemas of available <strong>tools</strong> and the list of <strong>skills</strong>.</li>
+              </ul>
+            </div>
+            <div class="callout warn">
+              <div><strong>Context budget trade-off:</strong> the more instructions, tools, and skills you add upfront, the more context is consumed before the user even types a word.</div>
+            </div>
+          </div>
+          <div class="card" style="gap:14px;">
+            <span class="tag cyan">Initial context budget</span>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div style="padding:12px 14px;border-radius:10px;background:var(--accent-soft);border:1px solid rgba(99,102,241,0.35);">
+                <strong>[1] System Prompt</strong>
+                <div style="font-size:14px;color:var(--text-muted);margin-top:4px;">Persona + Rules + Tool schemas + Available skills list</div>
+              </div>
+              <div style="padding:12px 14px;border-radius:10px;background:var(--cyan-soft);border:1px solid rgba(34,211,238,0.35);">
+                <strong>[2] User Message</strong>
+                <div style="font-size:14px;color:var(--text-muted);margin-top:4px;">Initial request</div>
+              </div>
+              <div style="padding:12px 14px;border-radius:10px;background:var(--emerald-soft);border:1px solid rgba(52,211,153,0.35);">
+                <strong>[3...] Inference &amp; tool loop</strong>
+                <div style="font-size:14px;color:var(--text-muted);margin-top:4px;">Remaining room to work and reason</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 9: 6. SKILLS -->
+      <section class="slide" data-title="6. Skills" data-act="Act 2 · Building blocks">
+        <div class="slide-header">
+          <span class="act-badge act-2">Act 2 &middot; Building blocks</span>
+          <span class="slide-num-pill">09 / 22</span>
+        </div>
+        <h2>6. Skills</h2>
+        <div class="body-col">
+          <p class="lead">
+            <strong>Skills</strong> solve the system-prompt bloat problem by loading detailed instructions <strong>on demand</strong>.
+          </p>
+          <div class="grid-2">
+            <div class="card cyan">
+              <span class="tag cyan">Concept</span>
+              <h3>Targeted Markdown guides</h3>
+              <ul class="clean">
+                <li>Skills are <strong>Markdown files</strong> containing procedures, examples, and reference info on a specific topic.</li>
+                <li>The system prompt only lists their <strong>names and short descriptions</strong>.</li>
+                <li>The model knows what expertise exists without paying its token cost until actually needed.</li>
+              </ul>
+            </div>
+            <div class="card accent">
+              <span class="tag">Mechanics</span>
+              <h3>Backed by a tool call</h3>
+              <p>Technically, loading a skill is simply a dedicated tool call:</p>
+              <div class="code-block" style="font-size:17px;">load_skill { "name": "project-management" }</div>
+              <p>The full Markdown file is then returned as a tool result inside the conversation.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 10: 7. WHAT AN AGENT ACTUALLY IS -->
+      <section class="slide" data-title="7. What an Agent actually is" data-act="Act 2 · Building blocks">
+        <div class="slide-header">
+          <span class="act-badge act-2">Act 2 &middot; Building blocks</span>
+          <span class="slide-num-pill">10 / 22</span>
+        </div>
+        <h2>7. What an Agent actually is</h2>
+        <div class="body-col" style="gap:14px;">
+          <p class="lead">An <strong>AI agent</strong> is not "just a model": it is the combination of <strong>five pieces</strong> working together.</p>
+          <div class="svg-box" style="padding:18px;">
+            <svg viewBox="0 0 980 340" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <marker id="hub-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#6366f1"/>
+                </marker>
+              </defs>
+              <!-- 5 inputs converging to Agent -->
+              <rect x="20" y="16" width="320" height="54" rx="12" fill="rgba(167,139,250,0.14)" stroke="#a78bfa" stroke-width="1.5"/>
+              <text x="38" y="39" fill="currentColor" font-size="15" font-weight="700">1. LLM</text>
+              <text x="38" y="58" fill="currentColor" opacity="0.78" font-size="13">The brain (message predictor)</text>
+
+              <rect x="20" y="84" width="320" height="54" rx="12" fill="rgba(34,211,238,0.14)" stroke="#22d3ee" stroke-width="1.5"/>
+              <text x="38" y="107" fill="currentColor" font-size="15" font-weight="700">2. Harness</text>
+              <text x="38" y="126" fill="currentColor" opacity="0.78" font-size="13">The host / orchestrator (execution loop)</text>
+
+              <rect x="20" y="152" width="320" height="54" rx="12" fill="rgba(52,211,153,0.14)" stroke="#34d399" stroke-width="1.5"/>
+              <text x="38" y="175" fill="currentColor" font-size="15" font-weight="700">3. Tool set</text>
+              <text x="38" y="194" fill="currentColor" opacity="0.78" font-size="13">The eyes and hands (files, shell, MCP)</text>
+
+              <rect x="20" y="220" width="320" height="54" rx="12" fill="rgba(99,102,241,0.14)" stroke="#6366f1" stroke-width="1.5"/>
+              <text x="38" y="243" fill="currentColor" font-size="15" font-weight="700">4. System Prompt</text>
+              <text x="38" y="262" fill="currentColor" opacity="0.78" font-size="13">Persona, rules, and initial capabilities</text>
+
+              <rect x="20" y="288" width="320" height="44" rx="12" fill="rgba(251,191,36,0.14)" stroke="#fbbf24" stroke-width="1.5"/>
+              <text x="38" y="315" fill="currentColor" font-size="15" font-weight="700">5. Skills — on-demand domain guides</text>
+
+              <!-- Arrows -->
+              <path d="M 340 43 C 470 43, 470 170, 585 170" fill="none" stroke="#6366f1" stroke-width="2" marker-end="url(#hub-arr)"/>
+              <path d="M 340 111 C 460 111, 470 170, 585 170" fill="none" stroke="#6366f1" stroke-width="2" marker-end="url(#hub-arr)"/>
+              <line x1="340" y1="179" x2="585" y2="170" stroke="#6366f1" stroke-width="2" marker-end="url(#hub-arr)"/>
+              <path d="M 340 247 C 460 247, 470 170, 585 170" fill="none" stroke="#6366f1" stroke-width="2" marker-end="url(#hub-arr)"/>
+              <path d="M 340 310 C 470 310, 470 170, 585 170" fill="none" stroke="#6366f1" stroke-width="2" marker-end="url(#hub-arr)"/>
+
+              <!-- Agent hub -->
+              <rect x="595" y="96" width="355" height="148" rx="20" fill="rgba(99,102,241,0.18)" stroke="#22d3ee" stroke-width="2.5"/>
+              <text x="772" y="158" text-anchor="middle" fill="currentColor" font-size="28" font-weight="800">AI Agent</text>
+              <text x="772" y="188" text-anchor="middle" fill="currentColor" opacity="0.82" font-size="15">Complete task-oriented system</text>
+              <text x="772" y="214" text-anchor="middle" fill="#22d3ee" font-size="13" font-weight="700">Changing 1 piece shifts the whole balance</text>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 11: 7. MEASURING PERFORMANCE -->
+      <section class="slide" data-title="7. Measuring performance: benchmarks &amp; usage" data-act="Act 2 · Building blocks">
+        <div class="slide-header">
+          <span class="act-badge act-2">Act 2 &middot; Building blocks</span>
+          <span class="slide-num-pill">11 / 22</span>
+        </div>
+        <h2>7. Measuring performance: benchmarks and real-world usage</h2>
+        <div class="grid-2" style="flex:1;">
+          <div class="card accent">
+            <span class="tag">Controlled evaluation</span>
+            <h3>Benchmarks</h3>
+            <ul class="clean">
+              <li>The agent starts from a defined <strong>initial situation</strong> and its output is scored (usually by a <strong>deterministic</strong> check).</li>
+              <li>Because the system is probabilistic and non-deterministic, changing any single piece (model, prompt, tool, skill) can have a <strong>huge impact — or none at all</strong>.</li>
+              <li>Impact is hard to anticipate: the only reliable way is to <strong>re-run the benchmark</strong> and see if results are better and/or faster.</li>
+            </ul>
+          </div>
+          <div class="card emerald">
+            <span class="tag emerald">Field feedback loop</span>
+            <h3>Real-world usage &amp; friction factors</h3>
+            <ul class="clean">
+              <li><strong>Real-world metrics:</strong> track which tools and skills are actually called, error rates, completion time, and token consumption.</li>
+              <li><strong>Transcript analysis:</strong> inspecting conversation logs uncovers unclear skill wording, poor tool ergonomics, or repeated dead ends.</li>
+              <li><strong>Data &amp; codebase friction:</strong> huge multi-language source files make the agent's job harder — improving the manipulated data/code helps too.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 12: 8. SPECIALIZED AGENTS & SUB-AGENTS -->
+      <section class="slide" data-title="8. Specialized agents and sub-agents" data-act="Act 3 · Engineering & cost">
+        <div class="slide-header">
+          <span class="act-badge act-3">Act 3 &middot; Engineering &amp; cost</span>
+          <span class="slide-num-pill">12 / 22</span>
+        </div>
+        <h2>8. Specialized agents and sub-agents</h2>
+        <div class="grid-2" style="flex:1;">
+          <div class="card amber">
+            <span class="tag amber">Specialization</span>
+            <h3>Why avoid a "do-everything" agent</h3>
+            <ul class="clean">
+              <li>Putting every imaginable tool and skill into one agent bloats the <strong>system prompt</strong> before work even begins.</li>
+              <li>Too many tools and competing instructions <strong>confuse the model</strong>.</li>
+              <li><strong>Solution:</strong> build specialized agents per task category (coding, code review, project management) with focused personas, tools, and skills.</li>
+            </ul>
+          </div>
+          <div class="card cyan" style="justify-content:space-between;">
+            <div>
+              <span class="tag cyan">Sub-agents</span>
+              <h3>Demystifying "multi-agent systems"</h3>
+              <ul class="clean">
+                <li>A "multi-agent system" is often just a main agent calling a tool that launches <strong>another harness loop</strong> with a fresh context window.</li>
+                <li>Once done, the sub-agent returns only a <strong>concise summary</strong>, keeping noisy intermediate steps out of the main context.</li>
+              </ul>
+            </div>
+            <svg viewBox="0 0 460 120" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;margin-top:8px;">
+              <rect x="8" y="28" width="145" height="64" rx="10" fill="rgba(99,102,241,0.18)" stroke="#6366f1"/>
+              <text x="80" y="56" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">Main Agent</text>
+              <text x="80" y="74" text-anchor="middle" fill="currentColor" opacity="0.75" font-size="11">Clean context</text>
+
+              <line x1="153" y1="46" x2="275" y2="46" stroke="#22d3ee" stroke-width="2"/>
+              <polygon points="275,41 285,46 275,51" fill="#22d3ee"/>
+              <text x="218" y="39" text-anchor="middle" fill="#22d3ee" font-size="11">Tool: delegate</text>
+
+              <line x1="285" y1="76" x2="163" y2="76" stroke="#34d399" stroke-width="2"/>
+              <polygon points="163,71 153,76 163,81" fill="#34d399"/>
+              <text x="218" y="94" text-anchor="middle" fill="#34d399" font-size="11">Concise summary</text>
+
+              <rect x="288" y="20" width="164" height="80" rx="10" fill="rgba(34,211,238,0.14)" stroke="#22d3ee"/>
+              <text x="370" y="48" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">Sub-agent</text>
+              <text x="370" y="66" text-anchor="middle" fill="currentColor" opacity="0.75" font-size="11">Dedicated prompt &amp; tools</text>
+              <text x="370" y="82" text-anchor="middle" fill="currentColor" opacity="0.75" font-size="11">Isolated context</text>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 13: 9. TYPICAL HARNESS FEATURES -->
+      <section class="slide" data-title="9. Typical harness features" data-act="Act 3 · Engineering & cost">
+        <div class="slide-header">
+          <span class="act-badge act-3">Act 3 &middot; Engineering &amp; cost</span>
+          <span class="slide-num-pill">13 / 22</span>
+        </div>
+        <h2>9. Typical harness features</h2>
+        <div class="body-col">
+          <div class="grid-2">
+            <div class="card emerald">
+              <span class="tag emerald">Persistence</span>
+              <h3>Tool-based memory</h3>
+              <p>A built-in tool allows the agent to <strong>"take notes"</strong> and read them back later (within the same session or across future conversations).</p>
+              <p style="margin-top:auto;"><em>Bridges the LLM's statelessness.</em></p>
+            </div>
+            <div class="card cyan">
+              <span class="tag cyan">Limit management</span>
+              <h3>Context compaction</h3>
+              <ul class="clean">
+                <li>Summarizes older messages using the LLM when approaching the context limit.</li>
+                <li>Always preserves the <strong>system prompt</strong> and the <strong>initial user message</strong>.</li>
+                <li>Truncates chains of thought and tool calls/results to cut <em>prefill</em> cost and keep context clean.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 14: 10. KV CACHE -->
+      <section class="slide" data-title="10. What is the token cache (KV Cache)?" data-act="Act 3 · Engineering & cost">
+        <div class="slide-header">
+          <span class="act-badge act-3">Act 3 &middot; Engineering &amp; cost</span>
+          <span class="slide-num-pill">14 / 22</span>
+        </div>
+        <h2>10. What is the token cache (KV Cache)?</h2>
+        <div class="body-col">
+          <p class="lead">
+            To predict the next message, a model would normally have to replay the <strong>entire conversation token by token</strong> to rebuild its internal <em>Key-Value</em> state — which is slow and expensive.
+          </p>
+          <div class="svg-box" style="padding:22px;">
+            <svg viewBox="0 0 980 185" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <marker id="kv-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#22d3ee"/>
+                </marker>
+              </defs>
+              <rect x="16" y="34" width="210" height="114" rx="14" fill="rgba(99,102,241,0.16)" stroke="#6366f1" stroke-width="1.6"/>
+              <text x="121" y="76" text-anchor="middle" fill="currentColor" font-size="16" font-weight="700">Incoming</text>
+              <text x="121" y="98" text-anchor="middle" fill="currentColor" font-size="16" font-weight="700">conversation</text>
+              <text x="121" y="124" text-anchor="middle" fill="currentColor" opacity="0.72" font-size="12.5">Prefix + new tokens</text>
+
+              <line x1="226" y1="91" x2="268" y2="91" stroke="#22d3ee" stroke-width="2.5" marker-end="url(#kv-arr)"/>
+
+              <rect x="278" y="34" width="230" height="114" rx="14" fill="rgba(34,211,238,0.15)" stroke="#22d3ee" stroke-width="1.6"/>
+              <text x="393" y="74" text-anchor="middle" fill="currentColor" font-size="16" font-weight="700">KV Cache in VRAM</text>
+              <text x="393" y="98" text-anchor="middle" fill="currentColor" opacity="0.82" font-size="13">Reuses the longest</text>
+              <text x="393" y="118" text-anchor="middle" fill="currentColor" opacity="0.82" font-size="13">precomputed prefix</text>
+
+              <line x1="508" y1="91" x2="550" y2="91" stroke="#22d3ee" stroke-width="2.5" marker-end="url(#kv-arr)"/>
+
+              <rect x="560" y="34" width="205" height="114" rx="14" fill="rgba(251,191,36,0.15)" stroke="#fbbf24" stroke-width="1.6"/>
+              <text x="662" y="74" text-anchor="middle" fill="currentColor" font-size="16" font-weight="700">Gap ingestion</text>
+              <text x="662" y="98" text-anchor="middle" fill="currentColor" opacity="0.82" font-size="13">Computes only new</text>
+              <text x="662" y="118" text-anchor="middle" fill="currentColor" opacity="0.82" font-size="13">tool results / user msg</text>
+
+              <line x1="765" y1="91" x2="807" y2="91" stroke="#22d3ee" stroke-width="2.5" marker-end="url(#kv-arr)"/>
+
+              <rect x="817" y="34" width="146" height="114" rx="14" fill="rgba(52,211,153,0.18)" stroke="#34d399" stroke-width="1.8"/>
+              <text x="890" y="84" text-anchor="middle" fill="currentColor" font-size="17" font-weight="800">Inference</text>
+              <text x="890" y="110" text-anchor="middle" fill="#34d399" font-size="13" font-weight="700">Fast response</text>
+            </svg>
+          </div>
+          <div class="callout good">
+            <strong>Key mechanism:</strong> part of GPU memory is reserved for active KV caches so the runner avoids recomputing history on every turn.
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 15: 10. KV CACHE PRACTICAL IMPACT -->
+      <section class="slide" data-title="10. KV Cache: practical impact and cost" data-act="Act 3 · Engineering & cost">
+        <div class="slide-header">
+          <span class="act-badge act-3">Act 3 &middot; Engineering &amp; cost</span>
+          <span class="slide-num-pill">15 / 22</span>
+        </div>
+        <h2>10. KV Cache: practical impact and cost</h2>
+        <div class="body-col">
+          <div class="grid-3">
+            <div class="card accent">
+              <span class="tag">Loop overhead</span>
+              <h3>Quadratic growth</h3>
+              <p>A <strong>20-step</strong> agent task makes 20 LLM calls with a growing conversation on every turn.</p>
+              <p>Without KV/prompt caching, input token volume grows quadratically.</p>
+            </div>
+            <div class="card rose">
+              <span class="tag rose">Common pitfall</span>
+              <h3>Prefix invalidation</h3>
+              <p>Cache matching starts from the <strong>beginning</strong> of the conversation.</p>
+              <p>Putting a live timestamp in the system prompt or rewriting history during compaction breaks the prefix and forces full re-ingestion.</p>
+            </div>
+            <div class="card amber">
+              <span class="tag amber">Hardware gap</span>
+              <h3>100k-token prefill</h3>
+              <ul class="clean">
+                <li><strong>Consumer GPU:</strong> several minutes (up to <strong>~10 min</strong>).</li>
+                <li><strong>Enterprise GPU:</strong> seconds (<strong>&lt; 1 min</strong>).</li>
+              </ul>
+              <p>Compacting a conversation idle for hours cuts latency and GPU compute when resumed.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 16: 11. WORKFLOWS VS AGENTS -->
+      <section class="slide" data-title="11. Workflows vs. Agents" data-act="Act 3 · Engineering & cost">
+        <div class="slide-header">
+          <span class="act-badge act-3">Act 3 &middot; Engineering &amp; cost</span>
+          <span class="slide-num-pill">16 / 22</span>
+        </div>
+        <h2>11. Workflows vs. Agents: when <em>not</em> to use an agent</h2>
+        <div class="grid-2" style="flex:1;">
+          <div class="card emerald" style="justify-content:space-between;">
+            <div>
+              <span class="tag emerald">Predictable &amp; deterministic</span>
+              <h3>Classic workflow + targeted LLM</h3>
+              <ul class="clean">
+                <li>Use whenever the steps are <strong>fixed and predictable</strong> in advance.</li>
+                <li>Deterministic code orchestrates targeted LLM calls (extraction, classification, summary).</li>
+                <li><strong>Faster, cheaper, safer, and more reliable.</strong></li>
+              </ul>
+            </div>
+            <svg viewBox="0 0 460 88" xmlns="http://www.w3.org/2000/svg">
+              <rect x="10" y="22" width="110" height="44" rx="8" fill="rgba(52,211,153,0.16)" stroke="#34d399"/>
+              <text x="65" y="49" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">1. Extract</text>
+              <line x1="120" y1="44" x2="162" y2="44" stroke="#34d399" stroke-width="2"/>
+              <polygon points="162,39 172,44 162,49" fill="#34d399"/>
+              <rect x="175" y="22" width="110" height="44" rx="8" fill="rgba(52,211,153,0.16)" stroke="#34d399"/>
+              <text x="230" y="49" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">2. Validate</text>
+              <line x1="285" y1="44" x2="327" y2="44" stroke="#34d399" stroke-width="2"/>
+              <polygon points="327,39 337,44 327,49" fill="#34d399"/>
+              <rect x="340" y="22" width="110" height="44" rx="8" fill="rgba(52,211,153,0.16)" stroke="#34d399"/>
+              <text x="395" y="49" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">3. Publish</text>
+            </svg>
+          </div>
+          <div class="card cyan" style="justify-content:space-between;">
+            <div>
+              <span class="tag cyan">Open-ended &amp; adaptive</span>
+              <h3>Autonomous agent (loop)</h3>
+              <ul class="clean">
+                <li>Reserve for open-ended tasks where the path <strong>cannot be hardcoded upfront</strong>.</li>
+                <li>The agent inspects, picks tools dynamically, and adapts to intermediate results.</li>
+                <li>Essential for debugging, exploration, and complex problem solving.</li>
+              </ul>
+            </div>
+            <svg viewBox="0 0 460 88" xmlns="http://www.w3.org/2000/svg">
+              <rect x="20" y="22" width="120" height="44" rx="8" fill="rgba(34,211,238,0.16)" stroke="#22d3ee"/>
+              <text x="80" y="49" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">Observe</text>
+              <rect x="170" y="22" width="120" height="44" rx="8" fill="rgba(99,102,241,0.18)" stroke="#6366f1"/>
+              <text x="230" y="49" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">Decide (LLM)</text>
+              <rect x="320" y="22" width="120" height="44" rx="8" fill="rgba(251,191,36,0.16)" stroke="#fbbf24"/>
+              <text x="380" y="49" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">Act (Tool)</text>
+              <path d="M 380 66 C 380 84, 80 84, 80 66" fill="none" stroke="#22d3ee" stroke-width="2"/>
+              <line x1="140" y1="44" x2="170" y2="44" stroke="#22d3ee" stroke-width="2"/>
+              <line x1="290" y1="44" x2="320" y2="44" stroke="#22d3ee" stroke-width="2"/>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 17: 12. TEMPERATURE -->
+      <section class="slide" data-title="12. Temperature" data-act="Act 4 · Advanced concepts">
+        <div class="slide-header">
+          <span class="act-badge act-4">Act 4 &middot; Advanced concepts</span>
+          <span class="slide-num-pill">17 / 22</span>
+        </div>
+        <h2>12. Temperature</h2>
+        <div class="grid-2-wide" style="flex:1;align-items:center;">
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <ul class="clean">
+              <li><strong>Non-determinism nuance:</strong> at <code>temperature = 0</code> (with identical runtime conditions), an LLM behaves like a <strong>pure function</strong> and consistently returns the exact same output.</li>
+              <li><strong>Temperature</strong> is the randomness factor applied during token selection.</li>
+              <li><code>temperature = 0</code> always picks the most probable next token, which can trap it in a <strong>local optimum</strong> far from the best answer.</li>
+              <li><strong>In practice:</strong> reasoning and coding models can degrade or loop at 0 — agents typically use a low non-zero temperature (or the recommended default).</li>
+            </ul>
+          </div>
+          <div class="svg-box" style="flex-direction:column;gap:10px;">
+            <svg viewBox="0 0 500 280" xmlns="http://www.w3.org/2000/svg">
+              <!-- Mountain path -->
+              <path d="M 20 245 L 95 150 L 155 125 L 220 198 L 285 162 L 385 46 L 478 245 Z" fill="rgba(99,102,241,0.16)" stroke="#6366f1" stroke-width="2.5"/>
+              <!-- Local optimum -->
+              <circle cx="155" cy="125" r="7" fill="#fb7185"/>
+              <text x="155" y="102" text-anchor="middle" fill="#fb7185" font-size="13" font-weight="700">Local optimum (T = 0)</text>
+              <!-- Valley -->
+              <circle cx="220" cy="198" r="5" fill="#fbbf24"/>
+              <text x="220" y="226" text-anchor="middle" fill="#fbbf24" font-size="12" font-weight="700">Descend into valley</text>
+              <!-- Global summit -->
+              <circle cx="385" cy="46" r="8" fill="#34d399"/>
+              <text x="385" y="28" text-anchor="middle" fill="#34d399" font-size="13.5" font-weight="800">True summit</text>
+              <!-- Dashed exploration curve -->
+              <path d="M 162 128 Q 210 212 245 184 T 378 52" fill="none" stroke="#22d3ee" stroke-width="2" stroke-dasharray="5 4"/>
+            </svg>
+            <p style="font-size:14.5px;text-align:center;">
+              <em>Analogy:</em> to reach the highest summit of a mountain chain, you may need to descend into a valley first.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 18: 13. DISTILLATION -->
+      <section class="slide" data-title="13. Distillation" data-act="Act 4 · Advanced concepts">
+        <div class="slide-header">
+          <span class="act-badge act-4">Act 4 &middot; Advanced concepts</span>
+          <span class="slide-num-pill">18 / 22</span>
+        </div>
+        <h2>13. Distillation</h2>
+        <div class="body-col">
+          <p class="lead">
+            Using a very capable (<em>frontier</em>) model to generate "ideal conversations" in order to train a smaller model (from scratch or from an existing base model).
+          </p>
+          <div class="svg-box" style="padding:18px;">
+            <svg viewBox="0 0 980 120" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <marker id="d-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+                </marker>
+              </defs>
+              <rect x="14" y="20" width="215" height="80" rx="12" fill="rgba(99,102,241,0.16)" stroke="#6366f1"/>
+              <text x="121" y="54" text-anchor="middle" fill="currentColor" font-size="14" font-weight="700">1. Real cases</text>
+              <text x="121" y="75" text-anchor="middle" fill="currentColor" opacity="0.78" font-size="12">Web, GitLab, internal docs</text>
+
+              <line x1="229" y1="60" x2="262" y2="60" stroke="#fbbf24" stroke-width="2.2" marker-end="url(#d-arr)"/>
+
+              <rect x="270" y="20" width="215" height="80" rx="12" fill="rgba(167,139,250,0.16)" stroke="#a78bfa"/>
+              <text x="377" y="54" text-anchor="middle" fill="currentColor" font-size="14" font-weight="700">2. Frontier model</text>
+              <text x="377" y="75" text-anchor="middle" fill="currentColor" opacity="0.78" font-size="12">Solves the tasks</text>
+
+              <line x1="485" y1="60" x2="518" y2="60" stroke="#fbbf24" stroke-width="2.2" marker-end="url(#d-arr)"/>
+
+              <rect x="526" y="20" width="215" height="80" rx="12" fill="rgba(34,211,238,0.16)" stroke="#22d3ee"/>
+              <text x="633" y="54" text-anchor="middle" fill="currentColor" font-size="14" font-weight="700">3. Curation / refinement</text>
+              <text x="633" y="75" text-anchor="middle" fill="currentColor" opacity="0.78" font-size="12">Ideal conversations</text>
+
+              <line x1="741" y1="60" x2="774" y2="60" stroke="#fbbf24" stroke-width="2.2" marker-end="url(#d-arr)"/>
+
+              <rect x="782" y="20" width="184" height="80" rx="12" fill="rgba(52,211,153,0.16)" stroke="#34d399"/>
+              <text x="874" y="54" text-anchor="middle" fill="currentColor" font-size="14" font-weight="700">4. Training</text>
+              <text x="874" y="75" text-anchor="middle" fill="currentColor" opacity="0.78" font-size="12">Smaller model</text>
+            </svg>
+          </div>
+          <div class="grid-2">
+            <div class="callout warn">
+              <div><strong>Extremely costly:</strong> requires huge volumes of data/conversations and massive amounts of GPU compute.</div>
+            </div>
+            <div class="callout danger">
+              <div><strong>Terms-of-service warning:</strong> most frontier model providers prohibit this in their ToS — always verify allowed usage.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 19: 14. FINE-TUNING & RL -->
+      <section class="slide" data-title="14. Fine-tuning (SFT) &amp; Reinforcement Training (RL)" data-act="Act 4 · Advanced concepts">
+        <div class="slide-header">
+          <span class="act-badge act-4">Act 4 &middot; Advanced concepts</span>
+          <span class="slide-num-pill">19 / 22</span>
+        </div>
+        <h2>14. Fine-tuning (SFT) and Reinforcement Training (RL)</h2>
+        <div class="body-col">
+          <div class="grid-2">
+            <div class="card accent">
+              <span class="tag">Imitation</span>
+              <h3>Supervised Fine-Tuning (SFT)</h3>
+              <ul class="clean">
+                <li>You hand-craft (or generate with a capable model) a small dataset of "ideal conversations" tailored to your <strong>tooling</strong> and <strong>business cases</strong>.</li>
+                <li>Existing model weights are adjusted so it learns to imitate the expected behavior.</li>
+              </ul>
+            </div>
+            <div class="card cyan">
+              <span class="tag cyan">Verified trial &amp; error</span>
+              <h3>Reinforcement Training (RL)</h3>
+              <ul class="clean">
+                <li>The agent attempts tasks autonomously in a loop.</li>
+                <li>A deterministic verifier or benchmark (e.g. <strong>unit tests</strong>) scores the final outcome.</li>
+                <li>Trajectories that succeeded are reinforced.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="callout">
+              <div><strong>Realistic scope:</strong> this will <strong>not</strong> teach all your internal knowledge, but it significantly improves tool and procedure reliability.</div>
+            </div>
+            <div class="callout good">
+              <div><strong>Relatively cheap:</strong> a small dataset and just a few hours of GPU compute are enough for measurable gains.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 20: 15. THE BOTTLENECK -->
+      <section class="slide" data-title="15. The memory bottleneck" data-act="Act 5 · VRAM Memory">
+        <div class="slide-header">
+          <span class="act-badge act-5">Act 5 &middot; VRAM Memory</span>
+          <span class="slide-num-pill">20 / 22</span>
+        </div>
+        <h2>15. VRAM Memory: the bottleneck</h2>
+        <div class="body-col" style="gap:15px;">
+          <p class="lead">
+            Token generation (decode) math is relatively simple; the real bottleneck is <strong>memory bandwidth</strong> and how many <strong>parameters must be activated</strong> per token.
+          </p>
+          <div class="grid-2">
+            <div class="card rose">
+              <span class="tag rose">Dense model</span>
+              <h3>Qwen3.8 27B</h3>
+              <p><strong>All parameters</strong> are activated for every token and must travel across the memory bus.</p>
+              <p style="font-family:var(--font-mono);font-size:15px;color:var(--text-main);margin-top:4px;">27B total &rarr; 27B active / token</p>
+            </div>
+            <div class="card emerald">
+              <span class="tag emerald">Sparse model (MoE)</span>
+              <h3>DeepSeek-V4.1-Flash</h3>
+              <p>Only a <strong>small fraction of parameters</strong> (selected experts) is activated for each token.</p>
+              <p style="font-family:var(--font-mono);font-size:15px;color:var(--text-main);margin-top:4px;">763B total &rarr; 13B active / token</p>
+            </div>
+          </div>
+          <div class="svg-box" style="padding:14px 18px;">
+            <svg viewBox="0 0 980 110" xmlns="http://www.w3.org/2000/svg">
+              <text x="16" y="34" fill="currentColor" font-size="14" font-weight="700">Qwen3.8 27B (Dense)</text>
+              <rect x="250" y="16" width="540" height="26" rx="7" fill="rgba(251,113,133,0.28)" stroke="#fb7185" stroke-width="1.5"/>
+              <text x="520" y="34" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">27B read across memory bus / token</text>
+
+              <text x="16" y="84" fill="currentColor" font-size="14" font-weight="700">DeepSeek-V4.1-Flash (MoE)</text>
+              <rect x="250" y="66" width="700" height="26" rx="7" fill="rgba(148,163,184,0.12)" stroke="rgba(148,163,184,0.35)" stroke-dasharray="4 3"/>
+              <rect x="250" y="66" width="260" height="26" rx="7" fill="rgba(52,211,153,0.32)" stroke="#34d399" stroke-width="1.5"/>
+              <text x="380" y="84" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">13B read / token</text>
+              <text x="730" y="84" text-anchor="middle" fill="currentColor" opacity="0.7" font-size="12">750B idle</text>
+            </svg>
+          </div>
+          <div class="callout warn">
+            <div><strong>Common surprise:</strong> a smaller model can actually be <strong>slower</strong> than a much larger MoE model if the smaller one is dense.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 21: 16. HARDWARE -->
+      <section class="slide" data-title="16. Hardware (FP16 ceilings)" data-act="Act 5 · VRAM Memory">
+        <div class="slide-header">
+          <span class="act-badge act-5">Act 5 &middot; VRAM Memory</span>
+          <span class="slide-num-pill">21 / 22</span>
+        </div>
+        <h2>16. Hardware: bandwidth and FP16 ceilings</h2>
+        <div class="body-col" style="gap:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;">
+            <p style="font-size:16.5px;">In <strong>FP16 / BF16 (2 bytes/param)</strong>: <code>A27B</code> reads <strong>54 GB/token</strong> &middot; <code>A13B</code> reads <strong>26 GB/token</strong>.</p>
+            <code style="font-size:14.5px;padding:5px 10px;">max t/s &approx; Bandwidth / (Active params &times; 2 B)</code>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Hardware</th>
+                  <th>Memory</th>
+                  <th class="num">Bandwidth</th>
+                  <th class="num">Max A27B (FP16)</th>
+                  <th class="num">Max A13B (FP16)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Unified Memory (128-bit)</strong></td>
+                  <td>LPDDR5X</td>
+                  <td class="num">~150 GB/s</td>
+                  <td class="num">~3 t/s</td>
+                  <td class="num">~6 t/s*</td>
+                </tr>
+                <tr>
+                  <td><strong>NVIDIA RTX 4080 (16 GB)</strong></td>
+                  <td>GDDR6X</td>
+                  <td class="num">~717 GB/s</td>
+                  <td class="num">~13 t/s*</td>
+                  <td class="num">~28 t/s*</td>
+                </tr>
+                <tr>
+                  <td><strong>NVIDIA RTX 5090 (32 GB)</strong></td>
+                  <td>GDDR7</td>
+                  <td class="num">~1,792 GB/s</td>
+                  <td class="num">~33 t/s*</td>
+                  <td class="num">~69 t/s*</td>
+                </tr>
+                <tr>
+                  <td><strong>NVIDIA B300 (288 GB)</strong></td>
+                  <td>HBM3E</td>
+                  <td class="num">~8,000 GB/s</td>
+                  <td class="num"><strong>~148 t/s</strong></td>
+                  <td class="num"><strong>~308 t/s*</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="grid-2">
+            <div class="callout">
+              <div><strong>Higher-tier unified memory:</strong> <strong>256-bit unified memory</strong> (e.g. Ryzen AI Max+) reaches <strong>~256 GB/s</strong> (~5 / ~10 t/s in FP16). Real-world decode typically reaches ~70–85% of this ceiling.</div>
+            </div>
+            <div class="callout danger">
+              <div><strong>(*) Capacity constraint:</strong> in FP16, A27B needs <strong>~54 GB</strong> (exceeds 16–32 GB GPUs) and 763B needs <strong>~1.5 TB</strong> (~400 GB even in 4-bit), requiring a multi-GPU server.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 22: 17. QUANTIZATION -->
+      <section class="slide" data-title="17. Quantization (NVIDIA B300 &amp; NVFP4)" data-act="Act 5 · VRAM Memory">
+        <div class="slide-header">
+          <span class="act-badge act-5">Act 5 &middot; VRAM Memory</span>
+          <span class="slide-num-pill">22 / 22</span>
+        </div>
+        <h2>17. Quantization: compressing for speed</h2>
+        <div class="body-col" style="gap:15px;">
+          <div class="grid-2" style="gap:16px;">
+            <div class="card cyan" style="padding:16px 20px;gap:6px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <h3 style="margin:0;">8-bit quantization (1 B/param)</h3>
+                <span class="tag cyan">~2&times; speed</span>
+              </div>
+              <p style="font-size:16px;">Preserves near-full model quality while cutting memory footprint in half.</p>
+            </div>
+            <div class="card emerald" style="padding:16px 20px;gap:6px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <h3 style="margin:0;">4-bit quantization (0.5 B/param)</h3>
+                <span class="tag emerald">~4&times; speed</span>
+              </div>
+              <p style="font-size:16px;">Reduces quality slightly, often good enough in practice, while cutting memory by 4.</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>NVIDIA B300 (288 GB &middot; ~8,000 GB/s)</th>
+                  <th class="num">Bytes / param</th>
+                  <th class="num">A27B (Weights / Max t/s)</th>
+                  <th class="num">A13B &middot; 763B (Weights / Max t/s)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>FP16</strong></td>
+                  <td class="num">2 B</td>
+                  <td class="num">~54 GB / ~148 t/s</td>
+                  <td class="num">~1.5 TB* / ~308 t/s*</td>
+                </tr>
+                <tr>
+                  <td><strong>Q8</strong></td>
+                  <td class="num">1 B</td>
+                  <td class="num">~27 GB / <strong>~296 t/s</strong></td>
+                  <td class="num">~763 GB* / ~615 t/s*</td>
+                </tr>
+                <tr>
+                  <td><strong>Q4</strong></td>
+                  <td class="num">0.5 B</td>
+                  <td class="num">~14 GB / <strong>~590 t/s</strong></td>
+                  <td class="num">~382 GB* / <strong>~1,230 t/s*</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout good">
+            <div><strong>NVFP4 (NVIDIA Blackwell):</strong> on RTX 50xx and B200/B300, hardware-accelerated 4-bit floating point uses fine-grained block scaling — giving NVIDIA better quality and higher 4-bit speed than generic Q4 on other hardware.</div>
+          </div>
+          <p style="font-size:13.5px;color:var(--text-dim);">
+            <strong>(*)</strong> Exceeds a single 288 GB B300 (763B requires ~6&times; B300 in FP16, ~3&times; in Q8, or ~2&times; in Q4, where multi-GPU parallelism also multiplies aggregate bandwidth).
+          </p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="hud-hint">&larr; &rarr; / Space navigate &middot; O overview &middot; T theme &middot; F fullscreen</div>
+
+  <div class="hud-controls" role="toolbar" aria-label="Presentation controls">
+    <button class="hud-btn" id="btnPrev" title="Previous slide">&larr;</button>
+    <span class="hud-counter" id="hudCounter">1 / 22</span>
+    <button class="hud-btn" id="btnNext" title="Next slide">&rarr;</button>
+    <button class="hud-btn" id="btnOverview" title="Overview grid (O)">Grid</button>
+    <button class="hud-btn" id="btnTheme" title="Toggle theme (T)">Theme</button>
+    <button class="hud-btn" id="btnFullscreen" title="Fullscreen (F)">Fullscreen</button>
+  </div>
+
+  <div class="overview-overlay" id="overviewOverlay" aria-hidden="true">
+    <div class="overview-top">
+      <div>
+        <h2 style="margin-bottom:4px;">Slide Overview</h2>
+        <p style="font-size:15px;">Click any slide to jump directly to it (Esc to close).</p>
+      </div>
+      <button class="hud-btn" id="btnCloseOverview" style="border:1px solid var(--border-strong);padding:8px 16px;">Close (Esc)</button>
+    </div>
+    <div class="overview-grid" id="overviewGrid"></div>
+  </div>
+
+  <script>
+    (function () {
+      const stage = document.getElementById("stage");
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const progressFill = document.getElementById("progressFill");
+      const hudCounter = document.getElementById("hudCounter");
+      const btnPrev = document.getElementById("btnPrev");
+      const btnNext = document.getElementById("btnNext");
+      const btnOverview = document.getElementById("btnOverview");
+      const btnCloseOverview = document.getElementById("btnCloseOverview");
+      const btnTheme = document.getElementById("btnTheme");
+      const btnFullscreen = document.getElementById("btnFullscreen");
+      const overviewOverlay = document.getElementById("overviewOverlay");
+      const overviewGrid = document.getElementById("overviewGrid");
+
+      let currentIndex = 0;
+
+      function updateScale() {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const scale = Math.min((vw - 24) / 1280, (vh - 24) / 720);
+        stage.style.transform = "scale(" + Math.max(scale, 0.2) + ")";
+      }
+
+      function buildOverview() {
+        overviewGrid.innerHTML = "";
+        slides.forEach((slide, idx) => {
+          const card = document.createElement("button");
+          card.className = "ov-card" + (idx === currentIndex ? " current" : "");
+          card.type = "button";
+
+          const meta = document.createElement("span");
+          meta.className = "ov-meta";
+          meta.textContent = String(idx + 1).padStart(2, "0") + " · " + (slide.dataset.act || "");
+
+          const title = document.createElement("span");
+          title.className = "ov-title";
+          title.textContent = slide.dataset.title || "Slide " + (idx + 1);
+
+          card.appendChild(meta);
+          card.appendChild(title);
+          card.addEventListener("click", () => {
+            goTo(idx);
+            toggleOverview(false);
+          });
+          overviewGrid.appendChild(card);
+        });
+      }
+
+      function goTo(index, updateHash) {
+        const clamped = Math.max(0, Math.min(slides.length - 1, index));
+        currentIndex = clamped;
+
+        slides.forEach((s, i) => {
+          s.classList.toggle("active", i === currentIndex);
+        });
+
+        const pct = ((currentIndex + 1) / slides.length) * 100;
+        progressFill.style.width = pct.toFixed(2) + "%";
+        hudCounter.textContent = (currentIndex + 1) + " / " + slides.length;
+        btnPrev.disabled = currentIndex === 0;
+        btnNext.disabled = currentIndex === slides.length - 1;
+
+        if (updateHash !== false) {
+          history.replaceState(null, "", "#slide-" + (currentIndex + 1));
+        }
+
+        const ovCards = overviewGrid.querySelectorAll(".ov-card");
+        ovCards.forEach((c, i) => c.classList.toggle("current", i === currentIndex));
+      }
+
+      function toggleOverview(force) {
+        const open = typeof force === "boolean" ? force : !overviewOverlay.classList.contains("open");
+        overviewOverlay.classList.toggle("open", open);
+        overviewOverlay.setAttribute("aria-hidden", open ? "false" : "true");
+      }
+
+      function toggleTheme() {
+        const html = document.documentElement;
+        const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        html.setAttribute("data-theme", next);
+      }
+
+      function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      }
+
+      function readInitialHash() {
+        const m = window.location.hash.match(/^#slide-(\d+)$/);
+        if (m) {
+          const n = parseInt(m[1], 10);
+          if (!Number.isNaN(n) && n >= 1 && n <= slides.length) {
+            return n - 1;
+          }
+        }
+        return 0;
+      }
+
+      btnPrev.addEventListener("click", () => goTo(currentIndex - 1));
+      btnNext.addEventListener("click", () => goTo(currentIndex + 1));
+      btnOverview.addEventListener("click", () => toggleOverview());
+      btnCloseOverview.addEventListener("click", () => toggleOverview(false));
+      btnTheme.addEventListener("click", toggleTheme);
+      btnFullscreen.addEventListener("click", toggleFullscreen);
+
+      document.querySelectorAll("[data-goto]").forEach((el) => {
+        el.addEventListener("click", () => {
+          const target = parseInt(el.getAttribute("data-goto"), 10);
+          if (!Number.isNaN(target)) {
+            goTo(target - 1);
+          }
+        });
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (overviewOverlay.classList.contains("open")) {
+          if (e.key === "Escape" || e.key.toLowerCase() === "o" || e.key.toLowerCase() === "g") {
+            e.preventDefault();
+            toggleOverview(false);
+          }
+          return;
+        }
+
+        if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") {
+          e.preventDefault();
+          goTo(currentIndex + 1);
+        } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+          e.preventDefault();
+          goTo(currentIndex - 1);
+        } else if (e.key === "Home") {
+          e.preventDefault();
+          goTo(0);
+        } else if (e.key === "End") {
+          e.preventDefault();
+          goTo(slides.length - 1);
+        } else if (e.key.toLowerCase() === "o" || e.key.toLowerCase() === "g") {
+          e.preventDefault();
+          toggleOverview(true);
+        } else if (e.key.toLowerCase() === "t") {
+          e.preventDefault();
+          toggleTheme();
+        } else if (e.key.toLowerCase() === "f") {
+          e.preventDefault();
+          toggleFullscreen();
+        }
+      });
+
+      let touchStartX = 0;
+      document.addEventListener("touchstart", (e) => {
+        if (e.changedTouches.length > 0) {
+          touchStartX = e.changedTouches[0].screenX;
+        }
+      }, { passive: true });
+
+      document.addEventListener("touchend", (e) => {
+        if (e.changedTouches.length > 0 && !overviewOverlay.classList.contains("open")) {
+          const dx = e.changedTouches[0].screenX - touchStartX;
+          if (dx < -45) goTo(currentIndex + 1);
+          if (dx > 45) goTo(currentIndex - 1);
+        }
+      }, { passive: true });
+
+      window.addEventListener("resize", updateScale);
+      window.addEventListener("hashchange", () => goTo(readInitialHash(), false));
+
+      buildOverview();
+      updateScale();
+      goTo(readInitialHash(), false);
+    })();
+  </script>
+</body>
+</html>
