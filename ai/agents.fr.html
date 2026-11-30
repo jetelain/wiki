@@ -111,6 +111,7 @@
       transform: translateY(10px) scale(0.992);
       transition: opacity 0.24s ease, transform 0.24s ease, visibility 0.24s ease;
       overflow: hidden;
+      cursor: pointer;
     }
 
     .slide.active {
@@ -334,6 +335,7 @@
       border-radius: 12px;
       padding: 16px 22px;
       user-select: text;
+      cursor: text;
     }
 
     /* Layout helpers */
@@ -795,14 +797,14 @@
             <span class="desc">Outils, sécurité, system prompt, skills, anatomie et mesure.</span>
           </button>
           <button class="roadmap-pill" data-goto="12">
-            <span class="num">ACTE 3 &bull; SLIDES 12–16</span>
-            <span class="title">Ingénierie &amp; coûts</span>
-            <span class="desc">Sous-agents, mémoire, compaction, KV Cache et workflows.</span>
+            <span class="num">ACTE 3 &bull; SLIDES 12–14</span>
+            <span class="title">Ingénierie</span>
+            <span class="desc">Sous-agents, mémoire, compaction et workflows vs agents.</span>
           </button>
-          <button class="roadmap-pill" data-goto="17">
-            <span class="num">ACTE 4 &bull; SLIDES 17–19</span>
+          <button class="roadmap-pill" data-goto="15">
+            <span class="num">ACTE 4 &bull; SLIDES 15–19</span>
             <span class="title">Concepts avancés</span>
-            <span class="desc">Température, distillation, fine-tuning (SFT) et renforcement (RL).</span>
+            <span class="desc">KV Cache, température, distillation, fine-tuning (SFT) et RL.</span>
           </button>
           <button class="roadmap-pill" data-goto="20">
             <span class="num">ACTE 5 &bull; SLIDES 20–22</span>
@@ -1238,9 +1240,9 @@
       </section>
 
       <!-- SLIDE 12: 8. AGENTS SPECIALISES & SOUS-AGENTS -->
-      <section class="slide" data-title="8. Agents spécialisés et sous-agents" data-act="Acte 3 · Ingénierie & coûts">
+      <section class="slide" data-title="8. Agents spécialisés et sous-agents" data-act="Acte 3 · Ingénierie">
         <div class="slide-header">
-          <span class="act-badge act-3">Acte 3 &middot; Ingénierie &amp; coûts</span>
+          <span class="act-badge act-3">Acte 3 &middot; Ingénierie</span>
           <span class="slide-num-pill">12 / 22</span>
         </div>
         <h2>8. Agents spécialisés et sous-agents</h2>
@@ -1286,9 +1288,9 @@
       </section>
 
       <!-- SLIDE 13: 9. FONCTIONNALITES TYPIQUES -->
-      <section class="slide" data-title="9. Fonctionnalités typiques du harness" data-act="Acte 3 · Ingénierie & coûts">
+      <section class="slide" data-title="9. Fonctionnalités typiques du harness" data-act="Acte 3 · Ingénierie">
         <div class="slide-header">
-          <span class="act-badge act-3">Acte 3 &middot; Ingénierie &amp; coûts</span>
+          <span class="act-badge act-3">Acte 3 &middot; Ingénierie</span>
           <span class="slide-num-pill">13 / 22</span>
         </div>
         <h2>9. Fonctionnalités typiques du harness</h2>
@@ -1313,97 +1315,13 @@
         </div>
       </section>
 
-      <!-- SLIDE 14: 10. KV CACHE -->
-      <section class="slide" data-title="10. Qu'est-ce que le cache de tokens (KV Cache) ?" data-act="Acte 3 · Ingénierie & coûts">
+      <!-- SLIDE 14: 10. WORKFLOWS VS AGENTS -->
+      <section class="slide" data-title="10. Workflows vs Agents" data-act="Acte 3 · Ingénierie">
         <div class="slide-header">
-          <span class="act-badge act-3">Acte 3 &middot; Ingénierie &amp; coûts</span>
+          <span class="act-badge act-3">Acte 3 &middot; Ingénierie</span>
           <span class="slide-num-pill">14 / 22</span>
         </div>
-        <h2>10. Qu'est-ce que le cache de tokens (KV Cache) ?</h2>
-        <div class="body-col">
-          <p class="lead">
-            Pour prédire la suite, le modèle devrait normalement rejouer <strong>toute la conversation token par token</strong> afin de reconstruire son état interne (<em>Key-Value</em>) — un calcul lent et très coûteux.
-          </p>
-          <div class="svg-box" style="padding:22px;">
-            <svg viewBox="0 0 980 185" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                <marker id="kv-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#22d3ee"/>
-                </marker>
-              </defs>
-              <rect x="16" y="34" width="210" height="114" rx="14" fill="rgba(99,102,241,0.16)" stroke="#6366f1" stroke-width="1.6"/>
-              <text x="121" y="76" text-anchor="middle" fill="currentColor" font-size="16" font-weight="700">Conversation</text>
-              <text x="121" y="98" text-anchor="middle" fill="currentColor" font-size="16" font-weight="700">entrante</text>
-              <text x="121" y="124" text-anchor="middle" fill="currentColor" opacity="0.72" font-size="12.5">Préfixe + nouveaux tokens</text>
-
-              <line x1="226" y1="91" x2="268" y2="91" stroke="#22d3ee" stroke-width="2.5" marker-end="url(#kv-arr)"/>
-
-              <rect x="278" y="34" width="230" height="114" rx="14" fill="rgba(34,211,238,0.15)" stroke="#22d3ee" stroke-width="1.6"/>
-              <text x="393" y="74" text-anchor="middle" fill="currentColor" font-size="16" font-weight="700">KV Cache en VRAM</text>
-              <text x="393" y="98" text-anchor="middle" fill="currentColor" opacity="0.82" font-size="13">Réutilise le plus long</text>
-              <text x="393" y="118" text-anchor="middle" fill="currentColor" opacity="0.82" font-size="13">préfixe déjà calculé</text>
-
-              <line x1="508" y1="91" x2="550" y2="91" stroke="#22d3ee" stroke-width="2.5" marker-end="url(#kv-arr)"/>
-
-              <rect x="560" y="34" width="205" height="114" rx="14" fill="rgba(251,191,36,0.15)" stroke="#fbbf24" stroke-width="1.6"/>
-              <text x="662" y="74" text-anchor="middle" fill="currentColor" font-size="16" font-weight="700">Ingestion du gap</text>
-              <text x="662" y="98" text-anchor="middle" fill="currentColor" opacity="0.82" font-size="13">Calcule uniquement</text>
-              <text x="662" y="118" text-anchor="middle" fill="currentColor" opacity="0.82" font-size="13">résultats / dernier msg</text>
-
-              <line x1="765" y1="91" x2="807" y2="91" stroke="#22d3ee" stroke-width="2.5" marker-end="url(#kv-arr)"/>
-
-              <rect x="817" y="34" width="146" height="114" rx="14" fill="rgba(52,211,153,0.18)" stroke="#34d399" stroke-width="1.8"/>
-              <text x="890" y="84" text-anchor="middle" fill="currentColor" font-size="17" font-weight="800">Inférence</text>
-              <text x="890" y="110" text-anchor="middle" fill="#34d399" font-size="13" font-weight="700">Réponse rapide</text>
-            </svg>
-          </div>
-          <div class="callout good">
-            <strong>Mécanisme clé :</strong> une partie de la mémoire GPU est réservée aux KV caches des conversations actives afin de ne pas recalculer l'historique à chaque tour.
-          </div>
-        </div>
-      </section>
-
-      <!-- SLIDE 15: 10. KV CACHE IMPACT CONCRET -->
-      <section class="slide" data-title="10. KV Cache : impact concret et coûts" data-act="Acte 3 · Ingénierie & coûts">
-        <div class="slide-header">
-          <span class="act-badge act-3">Acte 3 &middot; Ingénierie &amp; coûts</span>
-          <span class="slide-num-pill">15 / 22</span>
-        </div>
-        <h2>10. KV Cache : impact concret et coûts</h2>
-        <div class="body-col">
-          <div class="grid-3">
-            <div class="card accent">
-              <span class="tag">Coût des boucles</span>
-              <h3>Croissance quadratique</h3>
-              <p>Une tâche agentique en <strong>20 étapes</strong> fait 20 appels au LLM avec une conversation qui grossit à chaque tour.</p>
-              <p>Sans KV/prompt cache, le volume de tokens lus croît de manière quadratique.</p>
-            </div>
-            <div class="card rose">
-              <span class="tag rose">Piège fréquent</span>
-              <h3>Invalidation du préfixe</h3>
-              <p>Le cache s'aligne depuis le <strong>début</strong> de la conversation.</p>
-              <p>Insérer une heure dynamique dans le system prompt ou réécrire le début (compaction) casse le préfixe et force une ré-ingestion complète.</p>
-            </div>
-            <div class="card amber">
-              <span class="tag amber">Écart matériel</span>
-              <h3>100k tokens en prefill</h3>
-              <ul class="clean">
-                <li><strong>GPU grand public :</strong> plusieurs minutes (jusqu'à <strong>~10 min</strong>).</li>
-                <li><strong>GPU entreprise :</strong> quelques secondes (<strong>&lt; 1 min</strong>).</li>
-              </ul>
-              <p>Compacter une session inactive depuis quelques heures réduit fortement latence et GPU au réveil.</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- SLIDE 16: 11. WORKFLOWS VS AGENTS -->
-      <section class="slide" data-title="11. Workflows vs Agents" data-act="Acte 3 · Ingénierie & coûts">
-        <div class="slide-header">
-          <span class="act-badge act-3">Acte 3 &middot; Ingénierie &amp; coûts</span>
-          <span class="slide-num-pill">16 / 22</span>
-        </div>
-        <h2>11. Workflows vs Agents : quand ne <em>pas</em> utiliser d'agent</h2>
+        <h2>10. Workflows vs Agents : quand ne <em>pas</em> utiliser d'agent</h2>
         <div class="grid-2" style="flex:1;">
           <div class="card emerald" style="justify-content:space-between;">
             <div>
@@ -1449,6 +1367,90 @@
               <line x1="140" y1="44" x2="170" y2="44" stroke="#22d3ee" stroke-width="2"/>
               <line x1="290" y1="44" x2="320" y2="44" stroke="#22d3ee" stroke-width="2"/>
             </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 15: 11. KV CACHE -->
+      <section class="slide" data-title="11. Qu'est-ce que le cache de tokens (KV Cache) ?" data-act="Acte 4 · Concepts avancés">
+        <div class="slide-header">
+          <span class="act-badge act-4">Acte 4 &middot; Concepts avancés</span>
+          <span class="slide-num-pill">15 / 22</span>
+        </div>
+        <h2>11. Qu'est-ce que le cache de tokens (KV Cache) ?</h2>
+        <div class="body-col">
+          <p class="lead">
+            Pour prédire la suite, le modèle devrait normalement rejouer <strong>toute la conversation token par token</strong> afin de reconstruire son état interne (<em>Key-Value</em>) — un calcul lent et très coûteux.
+          </p>
+          <div class="svg-box" style="padding:22px;">
+            <svg viewBox="0 0 980 185" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <marker id="kv-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#22d3ee"/>
+                </marker>
+              </defs>
+              <rect x="16" y="34" width="210" height="114" rx="14" fill="rgba(99,102,241,0.16)" stroke="#6366f1" stroke-width="1.6"/>
+              <text x="121" y="76" text-anchor="middle" fill="currentColor" font-size="16" font-weight="700">Conversation</text>
+              <text x="121" y="98" text-anchor="middle" fill="currentColor" font-size="16" font-weight="700">entrante</text>
+              <text x="121" y="124" text-anchor="middle" fill="currentColor" opacity="0.72" font-size="12.5">Préfixe + nouveaux tokens</text>
+
+              <line x1="226" y1="91" x2="268" y2="91" stroke="#22d3ee" stroke-width="2.5" marker-end="url(#kv-arr)"/>
+
+              <rect x="278" y="34" width="230" height="114" rx="14" fill="rgba(34,211,238,0.15)" stroke="#22d3ee" stroke-width="1.6"/>
+              <text x="393" y="74" text-anchor="middle" fill="currentColor" font-size="16" font-weight="700">KV Cache en VRAM</text>
+              <text x="393" y="98" text-anchor="middle" fill="currentColor" opacity="0.82" font-size="13">Réutilise le plus long</text>
+              <text x="393" y="118" text-anchor="middle" fill="currentColor" opacity="0.82" font-size="13">préfixe déjà calculé</text>
+
+              <line x1="508" y1="91" x2="550" y2="91" stroke="#22d3ee" stroke-width="2.5" marker-end="url(#kv-arr)"/>
+
+              <rect x="560" y="34" width="205" height="114" rx="14" fill="rgba(251,191,36,0.15)" stroke="#fbbf24" stroke-width="1.6"/>
+              <text x="662" y="74" text-anchor="middle" fill="currentColor" font-size="16" font-weight="700">Ingestion du gap</text>
+              <text x="662" y="98" text-anchor="middle" fill="currentColor" opacity="0.82" font-size="13">Calcule uniquement</text>
+              <text x="662" y="118" text-anchor="middle" fill="currentColor" opacity="0.82" font-size="13">résultats / dernier msg</text>
+
+              <line x1="765" y1="91" x2="807" y2="91" stroke="#22d3ee" stroke-width="2.5" marker-end="url(#kv-arr)"/>
+
+              <rect x="817" y="34" width="146" height="114" rx="14" fill="rgba(52,211,153,0.18)" stroke="#34d399" stroke-width="1.8"/>
+              <text x="890" y="84" text-anchor="middle" fill="currentColor" font-size="17" font-weight="800">Inférence</text>
+              <text x="890" y="110" text-anchor="middle" fill="#34d399" font-size="13" font-weight="700">Réponse rapide</text>
+            </svg>
+          </div>
+          <div class="callout good">
+            <strong>Mécanisme clé :</strong> une partie de la mémoire GPU est réservée aux KV caches des conversations actives afin de ne pas recalculer l'historique à chaque tour.
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 16: 11. KV CACHE IMPACT CONCRET -->
+      <section class="slide" data-title="11. KV Cache : impact concret et coûts" data-act="Acte 4 · Concepts avancés">
+        <div class="slide-header">
+          <span class="act-badge act-4">Acte 4 &middot; Concepts avancés</span>
+          <span class="slide-num-pill">16 / 22</span>
+        </div>
+        <h2>11. KV Cache : impact concret et coûts</h2>
+        <div class="body-col">
+          <div class="grid-3">
+            <div class="card accent">
+              <span class="tag">Coût des boucles</span>
+              <h3>Croissance quadratique</h3>
+              <p>Une tâche agentique en <strong>20 étapes</strong> fait 20 appels au LLM avec une conversation qui grossit à chaque tour.</p>
+              <p>Sans KV/prompt cache, le volume de tokens lus croît de manière quadratique.</p>
+            </div>
+            <div class="card rose">
+              <span class="tag rose">Piège fréquent</span>
+              <h3>Invalidation du préfixe</h3>
+              <p>Le cache s'aligne depuis le <strong>début</strong> de la conversation.</p>
+              <p>Insérer une heure dynamique dans le system prompt ou réécrire le début (compaction) casse le préfixe et force une ré-ingestion complète.</p>
+            </div>
+            <div class="card amber">
+              <span class="tag amber">Écart matériel</span>
+              <h3>100k tokens en prefill</h3>
+              <ul class="clean">
+                <li><strong>GPU grand public :</strong> plusieurs minutes (jusqu'à <strong>~10 min</strong>).</li>
+                <li><strong>GPU entreprise :</strong> quelques secondes (<strong>&lt; 1 min</strong>).</li>
+              </ul>
+              <p>Compacter une session inactive depuis quelques heures réduit fortement latence et GPU au réveil.</p>
+            </div>
           </div>
         </div>
       </section>
@@ -1759,7 +1761,7 @@
     </div>
   </div>
 
-  <div class="hud-hint">&larr; &rarr; / Espace naviguer &middot; O vue d'ensemble &middot; T thème &middot; F plein écran</div>
+  <div class="hud-hint">&larr; &rarr; / Espace / Clic naviguer &middot; O vue d'ensemble &middot; T thème &middot; F plein écran</div>
 
   <div class="hud-controls" role="toolbar" aria-label="Contrôles de présentation">
     <button class="hud-btn" id="btnPrev" title="Diapositive précédente">&larr;</button>
@@ -1897,6 +1899,14 @@
             goTo(target - 1);
           }
         });
+      });
+
+      stage.addEventListener("click", (e) => {
+        if (overviewOverlay.classList.contains("open")) return;
+        if (e.target.closest("button, a, input, select, textarea, [data-goto]")) return;
+        const sel = window.getSelection && window.getSelection().toString().trim();
+        if (sel && sel.length > 0) return;
+        goTo(currentIndex + 1);
       });
 
       document.addEventListener("keydown", (e) => {

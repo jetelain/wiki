@@ -111,6 +111,7 @@
       transform: translateY(10px) scale(0.992);
       transition: opacity 0.24s ease, transform 0.24s ease, visibility 0.24s ease;
       overflow: hidden;
+      cursor: pointer;
     }
 
     .slide.active {
@@ -334,6 +335,7 @@
       border-radius: 12px;
       padding: 16px 22px;
       user-select: text;
+      cursor: text;
     }
 
     /* Layout helpers */
@@ -795,14 +797,14 @@
             <span class="desc">Tools, security, system prompt, skills, anatomy, and metrics.</span>
           </button>
           <button class="roadmap-pill" data-goto="12">
-            <span class="num">ACT 3 &bull; SLIDES 12–16</span>
-            <span class="title">Engineering &amp; cost</span>
-            <span class="desc">Sub-agents, memory, compaction, KV Cache, and workflows.</span>
+            <span class="num">ACT 3 &bull; SLIDES 12–14</span>
+            <span class="title">Engineering</span>
+            <span class="desc">Sub-agents, memory, compaction, and workflows vs. agents.</span>
           </button>
-          <button class="roadmap-pill" data-goto="17">
-            <span class="num">ACT 4 &bull; SLIDES 17–19</span>
+          <button class="roadmap-pill" data-goto="15">
+            <span class="num">ACT 4 &bull; SLIDES 15–19</span>
             <span class="title">Advanced concepts</span>
-            <span class="desc">Temperature, distillation, fine-tuning (SFT), and RL.</span>
+            <span class="desc">KV Cache, temperature, distillation, fine-tuning (SFT), and RL.</span>
           </button>
           <button class="roadmap-pill" data-goto="20">
             <span class="num">ACT 5 &bull; SLIDES 20–22</span>
@@ -1238,9 +1240,9 @@
       </section>
 
       <!-- SLIDE 12: 8. SPECIALIZED AGENTS & SUB-AGENTS -->
-      <section class="slide" data-title="8. Specialized agents and sub-agents" data-act="Act 3 · Engineering & cost">
+      <section class="slide" data-title="8. Specialized agents and sub-agents" data-act="Act 3 · Engineering">
         <div class="slide-header">
-          <span class="act-badge act-3">Act 3 &middot; Engineering &amp; cost</span>
+          <span class="act-badge act-3">Act 3 &middot; Engineering</span>
           <span class="slide-num-pill">12 / 22</span>
         </div>
         <h2>8. Specialized agents and sub-agents</h2>
@@ -1286,9 +1288,9 @@
       </section>
 
       <!-- SLIDE 13: 9. TYPICAL HARNESS FEATURES -->
-      <section class="slide" data-title="9. Typical harness features" data-act="Act 3 · Engineering & cost">
+      <section class="slide" data-title="9. Typical harness features" data-act="Act 3 · Engineering">
         <div class="slide-header">
-          <span class="act-badge act-3">Act 3 &middot; Engineering &amp; cost</span>
+          <span class="act-badge act-3">Act 3 &middot; Engineering</span>
           <span class="slide-num-pill">13 / 22</span>
         </div>
         <h2>9. Typical harness features</h2>
@@ -1313,97 +1315,13 @@
         </div>
       </section>
 
-      <!-- SLIDE 14: 10. KV CACHE -->
-      <section class="slide" data-title="10. What is the token cache (KV Cache)?" data-act="Act 3 · Engineering & cost">
+      <!-- SLIDE 14: 10. WORKFLOWS VS AGENTS -->
+      <section class="slide" data-title="10. Workflows vs. Agents" data-act="Act 3 · Engineering">
         <div class="slide-header">
-          <span class="act-badge act-3">Act 3 &middot; Engineering &amp; cost</span>
+          <span class="act-badge act-3">Act 3 &middot; Engineering</span>
           <span class="slide-num-pill">14 / 22</span>
         </div>
-        <h2>10. What is the token cache (KV Cache)?</h2>
-        <div class="body-col">
-          <p class="lead">
-            To predict the next message, a model would normally have to replay the <strong>entire conversation token by token</strong> to rebuild its internal <em>Key-Value</em> state — which is slow and expensive.
-          </p>
-          <div class="svg-box" style="padding:22px;">
-            <svg viewBox="0 0 980 185" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                <marker id="kv-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#22d3ee"/>
-                </marker>
-              </defs>
-              <rect x="16" y="34" width="210" height="114" rx="14" fill="rgba(99,102,241,0.16)" stroke="#6366f1" stroke-width="1.6"/>
-              <text x="121" y="76" text-anchor="middle" fill="currentColor" font-size="16" font-weight="700">Incoming</text>
-              <text x="121" y="98" text-anchor="middle" fill="currentColor" font-size="16" font-weight="700">conversation</text>
-              <text x="121" y="124" text-anchor="middle" fill="currentColor" opacity="0.72" font-size="12.5">Prefix + new tokens</text>
-
-              <line x1="226" y1="91" x2="268" y2="91" stroke="#22d3ee" stroke-width="2.5" marker-end="url(#kv-arr)"/>
-
-              <rect x="278" y="34" width="230" height="114" rx="14" fill="rgba(34,211,238,0.15)" stroke="#22d3ee" stroke-width="1.6"/>
-              <text x="393" y="74" text-anchor="middle" fill="currentColor" font-size="16" font-weight="700">KV Cache in VRAM</text>
-              <text x="393" y="98" text-anchor="middle" fill="currentColor" opacity="0.82" font-size="13">Reuses the longest</text>
-              <text x="393" y="118" text-anchor="middle" fill="currentColor" opacity="0.82" font-size="13">precomputed prefix</text>
-
-              <line x1="508" y1="91" x2="550" y2="91" stroke="#22d3ee" stroke-width="2.5" marker-end="url(#kv-arr)"/>
-
-              <rect x="560" y="34" width="205" height="114" rx="14" fill="rgba(251,191,36,0.15)" stroke="#fbbf24" stroke-width="1.6"/>
-              <text x="662" y="74" text-anchor="middle" fill="currentColor" font-size="16" font-weight="700">Gap ingestion</text>
-              <text x="662" y="98" text-anchor="middle" fill="currentColor" opacity="0.82" font-size="13">Computes only new</text>
-              <text x="662" y="118" text-anchor="middle" fill="currentColor" opacity="0.82" font-size="13">tool results / user msg</text>
-
-              <line x1="765" y1="91" x2="807" y2="91" stroke="#22d3ee" stroke-width="2.5" marker-end="url(#kv-arr)"/>
-
-              <rect x="817" y="34" width="146" height="114" rx="14" fill="rgba(52,211,153,0.18)" stroke="#34d399" stroke-width="1.8"/>
-              <text x="890" y="84" text-anchor="middle" fill="currentColor" font-size="17" font-weight="800">Inference</text>
-              <text x="890" y="110" text-anchor="middle" fill="#34d399" font-size="13" font-weight="700">Fast response</text>
-            </svg>
-          </div>
-          <div class="callout good">
-            <strong>Key mechanism:</strong> part of GPU memory is reserved for active KV caches so the runner avoids recomputing history on every turn.
-          </div>
-        </div>
-      </section>
-
-      <!-- SLIDE 15: 10. KV CACHE PRACTICAL IMPACT -->
-      <section class="slide" data-title="10. KV Cache: practical impact and cost" data-act="Act 3 · Engineering & cost">
-        <div class="slide-header">
-          <span class="act-badge act-3">Act 3 &middot; Engineering &amp; cost</span>
-          <span class="slide-num-pill">15 / 22</span>
-        </div>
-        <h2>10. KV Cache: practical impact and cost</h2>
-        <div class="body-col">
-          <div class="grid-3">
-            <div class="card accent">
-              <span class="tag">Loop overhead</span>
-              <h3>Quadratic growth</h3>
-              <p>A <strong>20-step</strong> agent task makes 20 LLM calls with a growing conversation on every turn.</p>
-              <p>Without KV/prompt caching, input token volume grows quadratically.</p>
-            </div>
-            <div class="card rose">
-              <span class="tag rose">Common pitfall</span>
-              <h3>Prefix invalidation</h3>
-              <p>Cache matching starts from the <strong>beginning</strong> of the conversation.</p>
-              <p>Putting a live timestamp in the system prompt or rewriting history during compaction breaks the prefix and forces full re-ingestion.</p>
-            </div>
-            <div class="card amber">
-              <span class="tag amber">Hardware gap</span>
-              <h3>100k-token prefill</h3>
-              <ul class="clean">
-                <li><strong>Consumer GPU:</strong> several minutes (up to <strong>~10 min</strong>).</li>
-                <li><strong>Enterprise GPU:</strong> seconds (<strong>&lt; 1 min</strong>).</li>
-              </ul>
-              <p>Compacting a conversation idle for hours cuts latency and GPU compute when resumed.</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- SLIDE 16: 11. WORKFLOWS VS AGENTS -->
-      <section class="slide" data-title="11. Workflows vs. Agents" data-act="Act 3 · Engineering & cost">
-        <div class="slide-header">
-          <span class="act-badge act-3">Act 3 &middot; Engineering &amp; cost</span>
-          <span class="slide-num-pill">16 / 22</span>
-        </div>
-        <h2>11. Workflows vs. Agents: when <em>not</em> to use an agent</h2>
+        <h2>10. Workflows vs. Agents: when <em>not</em> to use an agent</h2>
         <div class="grid-2" style="flex:1;">
           <div class="card emerald" style="justify-content:space-between;">
             <div>
@@ -1449,6 +1367,90 @@
               <line x1="140" y1="44" x2="170" y2="44" stroke="#22d3ee" stroke-width="2"/>
               <line x1="290" y1="44" x2="320" y2="44" stroke="#22d3ee" stroke-width="2"/>
             </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 15: 11. KV CACHE -->
+      <section class="slide" data-title="11. What is the token cache (KV Cache)?" data-act="Act 4 · Advanced concepts">
+        <div class="slide-header">
+          <span class="act-badge act-4">Act 4 &middot; Advanced concepts</span>
+          <span class="slide-num-pill">15 / 22</span>
+        </div>
+        <h2>11. What is the token cache (KV Cache)?</h2>
+        <div class="body-col">
+          <p class="lead">
+            To predict the next message, a model would normally have to replay the <strong>entire conversation token by token</strong> to rebuild its internal <em>Key-Value</em> state — which is slow and expensive.
+          </p>
+          <div class="svg-box" style="padding:22px;">
+            <svg viewBox="0 0 980 185" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <marker id="kv-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#22d3ee"/>
+                </marker>
+              </defs>
+              <rect x="16" y="34" width="210" height="114" rx="14" fill="rgba(99,102,241,0.16)" stroke="#6366f1" stroke-width="1.6"/>
+              <text x="121" y="76" text-anchor="middle" fill="currentColor" font-size="16" font-weight="700">Incoming</text>
+              <text x="121" y="98" text-anchor="middle" fill="currentColor" font-size="16" font-weight="700">conversation</text>
+              <text x="121" y="124" text-anchor="middle" fill="currentColor" opacity="0.72" font-size="12.5">Prefix + new tokens</text>
+
+              <line x1="226" y1="91" x2="268" y2="91" stroke="#22d3ee" stroke-width="2.5" marker-end="url(#kv-arr)"/>
+
+              <rect x="278" y="34" width="230" height="114" rx="14" fill="rgba(34,211,238,0.15)" stroke="#22d3ee" stroke-width="1.6"/>
+              <text x="393" y="74" text-anchor="middle" fill="currentColor" font-size="16" font-weight="700">KV Cache in VRAM</text>
+              <text x="393" y="98" text-anchor="middle" fill="currentColor" opacity="0.82" font-size="13">Reuses the longest</text>
+              <text x="393" y="118" text-anchor="middle" fill="currentColor" opacity="0.82" font-size="13">precomputed prefix</text>
+
+              <line x1="508" y1="91" x2="550" y2="91" stroke="#22d3ee" stroke-width="2.5" marker-end="url(#kv-arr)"/>
+
+              <rect x="560" y="34" width="205" height="114" rx="14" fill="rgba(251,191,36,0.15)" stroke="#fbbf24" stroke-width="1.6"/>
+              <text x="662" y="74" text-anchor="middle" fill="currentColor" font-size="16" font-weight="700">Gap ingestion</text>
+              <text x="662" y="98" text-anchor="middle" fill="currentColor" opacity="0.82" font-size="13">Computes only new</text>
+              <text x="662" y="118" text-anchor="middle" fill="currentColor" opacity="0.82" font-size="13">tool results / user msg</text>
+
+              <line x1="765" y1="91" x2="807" y2="91" stroke="#22d3ee" stroke-width="2.5" marker-end="url(#kv-arr)"/>
+
+              <rect x="817" y="34" width="146" height="114" rx="14" fill="rgba(52,211,153,0.18)" stroke="#34d399" stroke-width="1.8"/>
+              <text x="890" y="84" text-anchor="middle" fill="currentColor" font-size="17" font-weight="800">Inference</text>
+              <text x="890" y="110" text-anchor="middle" fill="#34d399" font-size="13" font-weight="700">Fast response</text>
+            </svg>
+          </div>
+          <div class="callout good">
+            <strong>Key mechanism:</strong> part of GPU memory is reserved for active KV caches so the runner avoids recomputing history on every turn.
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 16: 11. KV CACHE PRACTICAL IMPACT -->
+      <section class="slide" data-title="11. KV Cache: practical impact and cost" data-act="Act 4 · Advanced concepts">
+        <div class="slide-header">
+          <span class="act-badge act-4">Act 4 &middot; Advanced concepts</span>
+          <span class="slide-num-pill">16 / 22</span>
+        </div>
+        <h2>11. KV Cache: practical impact and cost</h2>
+        <div class="body-col">
+          <div class="grid-3">
+            <div class="card accent">
+              <span class="tag">Loop overhead</span>
+              <h3>Quadratic growth</h3>
+              <p>A <strong>20-step</strong> agent task makes 20 LLM calls with a growing conversation on every turn.</p>
+              <p>Without KV/prompt caching, input token volume grows quadratically.</p>
+            </div>
+            <div class="card rose">
+              <span class="tag rose">Common pitfall</span>
+              <h3>Prefix invalidation</h3>
+              <p>Cache matching starts from the <strong>beginning</strong> of the conversation.</p>
+              <p>Putting a live timestamp in the system prompt or rewriting history during compaction breaks the prefix and forces full re-ingestion.</p>
+            </div>
+            <div class="card amber">
+              <span class="tag amber">Hardware gap</span>
+              <h3>100k-token prefill</h3>
+              <ul class="clean">
+                <li><strong>Consumer GPU:</strong> several minutes (up to <strong>~10 min</strong>).</li>
+                <li><strong>Enterprise GPU:</strong> seconds (<strong>&lt; 1 min</strong>).</li>
+              </ul>
+              <p>Compacting a conversation idle for hours cuts latency and GPU compute when resumed.</p>
+            </div>
           </div>
         </div>
       </section>
@@ -1759,7 +1761,7 @@
     </div>
   </div>
 
-  <div class="hud-hint">&larr; &rarr; / Space navigate &middot; O overview &middot; T theme &middot; F fullscreen</div>
+  <div class="hud-hint">&larr; &rarr; / Space / Click navigate &middot; O overview &middot; T theme &middot; F fullscreen</div>
 
   <div class="hud-controls" role="toolbar" aria-label="Presentation controls">
     <button class="hud-btn" id="btnPrev" title="Previous slide">&larr;</button>
@@ -1897,6 +1899,14 @@
             goTo(target - 1);
           }
         });
+      });
+
+      stage.addEventListener("click", (e) => {
+        if (overviewOverlay.classList.contains("open")) return;
+        if (e.target.closest("button, a, input, select, textarea, [data-goto]")) return;
+        const sel = window.getSelection && window.getSelection().toString().trim();
+        if (sel && sel.length > 0) return;
+        goTo(currentIndex + 1);
       });
 
       document.addEventListener("keydown", (e) => {

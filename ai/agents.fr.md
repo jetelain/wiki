@@ -170,7 +170,17 @@ C'est pourquoi il faut créer **différents agents spécialisés** selon les cat
 
 ---
 
-## 10. Qu'est-ce que le cache de tokens (KV Cache) ?
+## 10. Workflows vs Agents (quand ne *pas* utiliser un agent)
+
+- Tous les problèmes d'IA ne nécessitent pas une boucle agentique autonome.
+- **Workflows :** si les étapes sont fixes et prévisibles, un programme déterministe classique effectuant des appels ciblés au LLM sera **plus rapide, moins coûteux, plus sûr et plus fiable**.
+- **Agents :** réservez les boucles d'agents aux tâches ouvertes dont l'enchaînement exact des étapes ne peut pas être codé à l'avance et doit s'adapter aux résultats intermédiaires des outils.
+
+---
+
+## Concepts avancés
+
+### 11. Qu'est-ce que le cache de tokens (KV Cache) ?
 
 On parle en réalité du **KV Cache** (*Key-Value Cache*) au sein du serveur d'inférence.
 
@@ -185,24 +195,12 @@ flowchart LR
     Gap --> Infer["Génération du message suivant (inférence)"]
 ```
 
-### Impact concret
+#### Impact concret
 
 - **Les boucles d'agent coûtent bien plus cher qu'un simple chat :** une tâche en 20 étapes effectue 20 appels au LLM avec une conversation qui grandit à chaque tour (croissance quadratique des tokens en entrée sans cache), ce qui rend le KV/prompt cache essentiel pour la latence et le coût.
 - **Invalidation du préfixe :** comme le cache s'aligne depuis le *début* de la conversation, modifier un élément au début (par ex. insérer une date/heure dynamique dans le system prompt, ou réécrire l'historique lors d'une compaction) casse la correspondance de préfixe et oblige à tout ré-ingérer.
 - **Écart matériel :** selon la taille du modèle et le matériel, ingérer **100k tokens** peut prendre **plusieurs minutes (jusqu'à ~10 minutes)** sur un GPU grand public, contre **quelques secondes / moins d'une minute** sur un GPU de gamme entreprise.
 - C'est pour cette raison qu'il est important de **compacter** une conversation restée inactive pendant quelques heures : si son cache a été évincé, une conversation plus courte répondra plus vite et consommera moins de calcul GPU.
-
----
-
-## 11. Workflows vs Agents (quand ne *pas* utiliser un agent)
-
-- Tous les problèmes d'IA ne nécessitent pas une boucle agentique autonome.
-- **Workflows :** si les étapes sont fixes et prévisibles, un programme déterministe classique effectuant des appels ciblés au LLM sera **plus rapide, moins coûteux, plus sûr et plus fiable**.
-- **Agents :** réservez les boucles d'agents aux tâches ouvertes dont l'enchaînement exact des étapes ne peut pas être codé à l'avance et doit s'adapter aux résultats intermédiaires des outils.
-
----
-
-## Concepts avancés
 
 ### 12. La température
 

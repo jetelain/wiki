@@ -170,7 +170,17 @@ Instead, we create **specialized agents** for distinct task categories (e.g., co
 
 ---
 
-## 10. What is the token cache (KV Cache)?
+## 10. Workflows vs. Agents (when *not* to use an agent)
+
+- Not every AI problem needs an autonomous agent loop.
+- **Workflows:** if the steps are fixed and predictable, a classic deterministic program making targeted LLM calls is **faster, cheaper, safer, and more reliable**.
+- **Agents:** reserve agent loops for open-ended tasks where the exact sequence of steps cannot be hardcoded in advance and must adapt to intermediate tool results.
+
+---
+
+## Advanced concepts
+
+### 11. What is the token cache (KV Cache)?
 
 The "token cache" refers to the **KV Cache** (Key-Value Cache) inside the inference server.
 
@@ -185,24 +195,12 @@ flowchart LR
     Gap --> Infer["Generate next message (inference)"]
 ```
 
-### Why this matters in practice
+#### Why this matters in practice
 
 - **Agent loops cost much more than chat:** a 20-step agent task makes 20 LLM calls with a growing conversation (quadratic input token growth without caching), making KV/prompt caching critical for both latency and cost.
 - **Prefix invalidation:** because caching matches from the *beginning* of the conversation, changing anything early (such as inserting a live timestamp into the system prompt, or rewriting history during compaction) breaks the prefix match and forces full re-ingestion.
 - **Hardware gap:** depending on model size and hardware, ingesting **100k tokens** can take **several minutes (up to ~10 minutes)** on a consumer-grade GPU, compared to **seconds / under 1 minute** on an enterprise-grade GPU.
 - That is why **compacting** a conversation that has been idle for a few hours is so important: once its KV cache has been evicted, a smaller, compacted conversation will answer much faster and consume far less GPU compute.
-
----
-
-## 11. Workflows vs. Agents (when *not* to use an agent)
-
-- Not every AI problem needs an autonomous agent loop.
-- **Workflows:** if the steps are fixed and predictable, a classic deterministic program making targeted LLM calls is **faster, cheaper, safer, and more reliable**.
-- **Agents:** reserve agent loops for open-ended tasks where the exact sequence of steps cannot be hardcoded in advance and must adapt to intermediate tool results.
-
----
-
-## Advanced concepts
 
 ### 12. Temperature
 
