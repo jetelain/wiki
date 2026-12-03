@@ -24,6 +24,12 @@ ollama pull jetelain/Flint:q8
 
 # Dense Model: Full GPU offload up to 48k context
 ollama pull jetelain/Qwen3.8-27B:iq3
+
+# Option D: Looped Multimodal MoE (Inkling 2 Mini 26.2B A5.4B)
+# - UD-Q4_K_XL: ~43-54 tokens/s up to 16k context (~18 t/s at 20k-40k)
+ollama pull jetelain/Inkling-2-Mini:q4
+# - UD-Q8_K_XL: ~38 tokens/s up to 8k context (~15-19 t/s at 12k-40k)
+ollama pull jetelain/Inkling-2-Mini:q8
 ```
 
 ## Aliases with optimal context length
@@ -83,6 +89,24 @@ curl http://localhost:11435/api/create -H "Content-Type: application/json" -d '{
     "draft_num_predict": 2
   }
 }'
+
+# 16k context: Inkling 2 Mini Q4 maximum context sustaining >= 20 t/s (~42.7 t/s, 49/49 layers offloaded)
+curl http://localhost:11435/api/create -H "Content-Type: application/json" -d '{
+  "model": "Inkling-2-Mini",
+  "from": "jetelain/Inkling-2-Mini:q4",
+  "parameters": {
+    "num_ctx": 16384
+  }
+}'
+
+# 8k context: Inkling 2 Mini Q8 maximum context sustaining >= 20 t/s (~38.3 t/s, 49/49 layers offloaded)
+curl http://localhost:11435/api/create -H "Content-Type: application/json" -d '{
+  "model": "Inkling-2-Mini-Q8",
+  "from": "jetelain/Inkling-2-Mini:q8",
+  "parameters": {
+    "num_ctx": 8192
+  }
+}'
 ```
 
 *Note: If you prefer maximum speed (~115 t/s) over Q8 precision (~58 t/s), change the `from` field in the Qwen3.6-35B-A3B aliases to `jetelain/Qwen3.6-35B-A3B:i3` and `jetelain/Qwen3.6-35B-A3B:i3-code`.*
@@ -115,6 +139,14 @@ Qwen 3.8 27B (i3 No MTP): [24k ── 32k ── 48k] ────────�
 Qwen 3.8 27B (i3 + MTP):  [16k ── 20k ── 24k] ──────────── 28k ──────── 32k ──────── 40k ──────── 48k
                           100% GPU (~71 - 77 t/s)        (52.8 t/s)     (46.0 t/s)   (34.6 t/s)   (27.4 t/s)
                           ▲ Max 100% GPU MTP: 24k                                                 ▲ Max ≥ 20 t/s: 48k
+
+Inkling 2 Mini (q4):      [4k ── 8k ── 16k] ──────────── 20k ── 24k ── 32k ── 40k ──────── 48k
+                          ~42.7 - 53.7 t/s               (~17.3 - 18.7 t/s)               (9.4 t/s, 25/49 GPU)
+                          ▲ Max ≥ 20 t/s: 16k            ▲ Compute buffer jump (~8.8-10.8 GB)
+
+Inkling 2 Mini (q8):      [4k ── 8k] ──────────── 12k ── 16k ── 24k ── 32k ── 40k ──────── 48k
+                          ~37.8 - 38.3 t/s        (~15.1 - 19.1 t/s)                      (10.1 t/s, 7/49 GPU)
+                          ▲ Max ≥ 20 t/s: 8k      ▲ Compute buffer jump (~8.0-10.2 GB)
 ```
 
 ---
@@ -229,12 +261,52 @@ For users prioritizing maximum coding quality and reasoning accuracy, the 8-bit 
 
 *Key finding: Flint Q8 delivers near-lossless 8-bit precision on a standard 16GB GPU at an impressive ~45 tokens/second flat all the way to 160k context, making it an outstanding choice when coding quality is the primary objective.*
 
-#### 5. Quantization Format Comparison (at 48k Context)
+#### 5. Inkling 2 Mini (UD-Q4_K_XL, 17.6 GB)
+
+*Architecture: 24-layer looped MoE (`inkling2_loop`), 26.2B total parameters (~3.4B active base, ~5.4B effective active across 3 passes of middle 12 layers = 48 layer applications), 8 of 128 routed experts, hybrid local SWA (1024) + global attention, `mmproj-BF16` vision (642 MB), and DSpark block drafter (`dspark-Inkling-2-Mini-Q8_0.gguf`, `draft_num_predict: 4`).*
+
+> **Measurement Note**: Because Ollama 0.40.19's `/api/ps` under-reports total model memory when a `DRAFT` model is attached, the offload split, Host RAM, and Peak VRAM columns below are extracted directly from Ollama `server.log` buffer allocations (`CUDA0` vs `CUDA_Host` across target, DSpark draft, `mmproj`, KV cache, and compute buffers).
+
+Unlike `Flint` and `Qwen3.6-35B-A3B`, `inkling2_loop`'s GPU compute buffer scales sharply with context length on 16 GB VRAM. Up to **16k**, the compute buffer stays small (`0.8–1.8 GB`), keeping **66–73%** of model weights in VRAM (`49/49` layers) for **42.7–53.7 t/s**. Above 16k (`20k–40k`), the `CUDA0` compute buffer jumps to **8.8–10.8 GB**, pushing 76–89% of weights into DDR5 host RAM and dropping generation to **17.3–18.7 t/s**. At **48k** (`12.0 GB` compute buffer), layer offload falls to `25/49` (`9.4 t/s`), and at **64k** (`13.7 GB` compute buffer) all layers fall back to CPU (`0/49`).
+
+| Context Size | GPU Offload | Host RAM (CUDA_Host) | Peak VRAM | Compute Buffer (CUDA0) | Prompt Eval Speed | Generation Speed | DSpark Acceptance Rate |
+|---|---|---|---|---|---|---|---|
+| **4k (4096)** | 73% GPU weights (49/49 layers) | 4.52 GiB | 14.08 GiB | 795 MiB | 59.9 t/s | **53.5 t/s** | 35.2% (len 2.39) |
+| **8k (8192)** | 72% GPU weights (49/49 layers) | 4.71 GiB | 14.20 GiB | 1,014 MiB | 69.9 t/s | **53.7 t/s** | 36.9% (len 2.48) |
+| **16k (16384)** | 66% GPU weights (49/49 layers) | 5.62 GiB | 14.25 GiB | 1,806 MiB | 50.1 t/s | **42.7 t/s** | 26.3% (len 2.02) |
+| **20k (20480)** | 24% GPU weights (49/49 layers) | 12.57 GiB | 14.17 GiB | 8,754 MiB | 32.0 t/s | **17.8 t/s** | 35.0% (len 2.39) |
+| **24k (24576)** | 21% GPU weights (49/49 layers) | 13.12 GiB | 14.16 GiB | 9,208 MiB | 32.6 t/s | **18.7 t/s** | 37.2% (len 2.45) |
+| **32k (32768)** | 16% GPU weights (49/49 layers) | 13.85 GiB | 14.39 GiB | 10,000 MiB | 32.2 t/s | **17.3 t/s** | 31.0% (len 2.23) |
+| **40k (40960)** | 11% GPU weights (49/49 layers) | 14.77 GiB | 14.44 GiB | 10,792 MiB | 30.2 t/s | **17.9 t/s** | 36.5% (len 2.45) |
+| **48k (49152)** | 3% GPU weights (25/49 layers) | 16.58 GiB | 13.99 GiB | 11,993 MiB | 26.7 t/s | **9.4 t/s** | 33.9% (len 2.33) |
+
+*Key finding: On 16 GB VRAM, `jetelain/Inkling-2-Mini:q4` is fast (**42.7–53.7 t/s**) up to **16k context**, after which the compute buffer expansion forces weights to CPU RAM (~17–19 t/s at 20k–40k, 9.4 t/s at 48k). For long-context agentic workloads on 16 GB GPUs, `Flint` or `Qwen3.6-35B-A3B` remain far better suited; Inkling 2 Mini prefers 24–32 GB+ VRAM for contexts beyond 16k.*
+
+#### 6. Inkling 2 Mini (UD-Q8_K_XL, 22.9 GB)
+
+With the 22.9 GB `UD-Q8_K_XL` weights (`jetelain/Inkling-2-Mini:q8`), the compute buffer jump happens earlier—above **8k context**—where `CUDA0` compute allocation climbs from `1,566 MiB` (8k) to `7,962 MiB` (12k).
+
+| Context Size | GPU Offload | Host RAM (CUDA_Host) | Peak VRAM | Compute Buffer (CUDA0) | Prompt Eval Speed | Generation Speed | DSpark Acceptance Rate |
+|---|---|---|---|---|---|---|---|
+| **4k (4096)** | 53% GPU weights (49/49 layers) | 10.08 GiB | 14.00 GiB | 1,412 MiB | 59.7 t/s | **37.8 t/s** | 33.1% (len 2.30) |
+| **8k (8192)** | 53% GPU weights (49/49 layers) | 10.10 GiB | 14.23 GiB | 1,566 MiB | 59.3 t/s | **38.3 t/s** | 36.9% (len 2.45) |
+| **12k (12288)** | 23% GPU weights (49/49 layers) | 16.51 GiB | 14.15 GiB | 7,962 MiB | 31.3 t/s | **17.0 t/s** | 34.5% (len 2.36) |
+| **16k (16384)** | 20% GPU weights (49/49 layers) | 17.06 GiB | 14.14 GiB | 8,416 MiB | 30.6 t/s | **19.1 t/s** | 42.2% (len 2.68) |
+| **24k (24576)** | 17% GPU weights (49/49 layers) | 17.79 GiB | 14.37 GiB | 9,208 MiB | 29.7 t/s | **16.7 t/s** | 36.5% (len 2.45) |
+| **32k (32768)** | 13% GPU weights (49/49 layers) | 18.71 GiB | 14.41 GiB | 10,000 MiB | 28.8 t/s | **15.1 t/s** | 29.9% (len 2.18) |
+| **40k (40960)** | 11% GPU weights (43/49 layers) | 19.15 GiB | 14.39 GiB | 10,221 MiB | 29.5 t/s | **16.3 t/s** | 35.6% (len 2.39) |
+| **48k (49152)** | 4% GPU weights (7/49 layers) | 21.40 GiB | 14.38 GiB | 12,333 MiB | 23.8 t/s | **10.1 t/s** | 32.9% (len 2.30) |
+
+*Key finding: `jetelain/Inkling-2-Mini:q8` sustains **38.3 t/s** up to **8k context** (and ~19.1 t/s at 16k), making it suitable for short-context high-precision tasks on 16 GB VRAM while requiring 32 GB+ VRAM / unified memory for larger contexts.*
+
+#### 7. Quantization Format Comparison (at 48k Context)
 
 | Model & Quantization | File Size | GPU Offload | Generation Speed | Prompt Speed | Evaluation Summary |
 |---|---|---|---|---|---|
 | **Flint (40B-A2.5B) UD-Q4_K_XL** | 23.3 GB | 12.82 GB VRAM (50/50 layers) | **64.3 t/s** | 63.4 t/s | **Recommended Low-VRAM Agent Model**: Superb balance, ~64 t/s flat up to 160k context. |
 | **Flint (40B-A2.5B) Q8_0** | 39.4 GB | 12.94 GB VRAM (50/50 layers) | **44.8 t/s** | 62.4 t/s | **High Precision Coding Model**: Near-lossless 8-bit quality at ~45 t/s flat up to 160k context. |
+| **Inkling 2 Mini UD-Q4_K_XL** | 17.6 GB | 13.99 GiB VRAM (25/49 layers) | 9.4 t/s *(42.7 t/s @ 16k)* | 26.7 t/s | **Short/Medium Context on 16 GB**: Fast up to 16k; 12 GB compute buffer stalls 48k on 16 GB VRAM. |
+| **Inkling 2 Mini UD-Q8_K_XL** | 22.9 GB | 14.38 GiB VRAM (7/49 layers) | 10.1 t/s *(38.3 t/s @ 8k)* | 23.8 t/s | **Short Context Precision on 16 GB**: Fast up to 8k; needs 32 GB+ VRAM for long contexts. |
 | **Qwen3.6-35B-A3B UD-IQ3_S** | 14.3 GB | **42/42 (100%)** | **118.5 t/s** | **1,083.6 t/s** | **Max Speed**: Blazing fast, fits entirely in 16GB VRAM budget. |
 | **Qwen3.6-35B-A3B UD-Q4_K_XL** | 21.3 GB | ~10.5 GB VRAM (22 CPU ovf) | **100.5 t/s** | 757.0 t/s | Excellent balance, runs >84 t/s up to 160k context. |
 | **Qwen3.6-35B-A3B UD-Q8_K_XL** | 36.4 GB | ~10.0 GB VRAM (31 CPU ovf) | **42.5 - 59.4 t/s** | 333.1 - 367.4 t/s | **Max Precision (Recommended)**: Near-lossless FP16 quality at ~58 t/s at 160k. |

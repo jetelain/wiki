@@ -243,3 +243,35 @@ Models have been uploaded to ollama.com, there's no need to recreate them. This 
 
 5. Publish the model
 - `ollama push jetelain/Ornith-1.5-122b`
+
+
+## Inkling 2 Mini
+
+1. Retrieve the [Inkling-2-Mini.txt](models/Inkling-2-Mini/Inkling-2-Mini.txt), [Inkling-2-Mini-Q4.txt](models/Inkling-2-Mini/Inkling-2-Mini-Q4.txt) and [Inkling-2-Mini-Q8.txt](models/Inkling-2-Mini/Inkling-2-Mini-Q8.txt) files
+
+2. Download Unsloth gguf files
+- `curl -LO https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/resolve/main/Inkling-2-Mini-UD-Q4_K_XL.gguf`
+- `curl -LO https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/resolve/main/Inkling-2-Mini-UD-Q8_K_XL.gguf`
+- `curl -LO https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/resolve/main/mmproj-BF16.gguf`
+- `curl -LO https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/resolve/main/dspark-Inkling-2-Mini-Q8_0.gguf`
+
+3. Verify the gguf files
+
+`sha256sum *.gguf`
+
+| File                            | SHA256                                                           |
+|---------------------------------|------------------------------------------------------------------|
+| Inkling-2-Mini-UD-Q4_K_XL.gguf  | e64276656f072e9b2197a61723667cbdb71da66a716ffd966e572c21088f3cd3 |
+| Inkling-2-Mini-UD-Q8_K_XL.gguf  | 2da51788d43a17e1f033bec420fa83ba9cb87ac1f0130dc9135a4d2ed2678b68 |
+| mmproj-BF16.gguf                | 2c165c78790e78a3f45a2d1e9e931083e52ee69d45ff2a0dc9c281fdf1a666e7 |
+| dspark-Inkling-2-Mini-Q8_0.gguf | 3da00cf7c31bbe5662b3c0d373ecf782d74d32ef43990acc158ce60c2add72e0 |
+
+4. Create the models with ollama
+- `ollama create jetelain/Inkling-2-Mini -f Inkling-2-Mini.txt`
+- `ollama create jetelain/Inkling-2-Mini:q4 -f Inkling-2-Mini-Q4.txt`
+- `ollama create jetelain/Inkling-2-Mini:q8 -f Inkling-2-Mini-Q8.txt`
+
+5. Publish the models
+- `ollama push jetelain/Inkling-2-Mini`
+- `ollama push jetelain/Inkling-2-Mini:q4`
+- `ollama push jetelain/Inkling-2-Mini:q8`
