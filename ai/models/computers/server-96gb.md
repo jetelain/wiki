@@ -19,6 +19,10 @@ ollama pull jetelain/Flint:q8
 
 # Flagship MoE Model: Ornith 1.5 122B (Unsloth Dynamic Q4)
 ollama pull jetelain/Ornith-1.5-122b
+
+# Hybrid Engram MoE Model: Alibaba Qwen 4 35B A3B (Unsloth Dynamic Q4 & Q8)
+ollama pull jetelain/Qwen4-35B-A3B:q4
+ollama pull jetelain/Qwen4-35B-A3B:q8
 ```
 
 ## Aliases with optimal context length
@@ -68,6 +72,15 @@ curl http://localhost:11434/api/create -d '{
     "num_ctx": 262144
   }
 }'
+
+# 256k context: Qwen4-35B-A3B Q8 maximum precision alias (~28-33 t/s, 100% unified VRAM)
+curl http://localhost:11434/api/create -d '{
+  "model": "Qwen4-35B-A3B",
+  "from": "jetelain/Qwen4-35B-A3B:q8",
+  "parameters": {
+    "num_ctx": 262144
+  }
+}'
 ```
 
 ## Benchmark results (Tokens / second)
@@ -94,6 +107,14 @@ Qwen 3.8 27B (Q4):     [48k ── 64k ── 80k ── 96k ── 112k ── 
 Ornith 1.5 122B (Q4):  [48k ── 64k ── 80k ── 96k ── 112k ── 128k ── 160k ── 192k ── 224k ── 256k]
                        100% Unified VRAM (~22 - 31 t/s, Prompt: 66 - 76 t/s, Draft Acc: 36 - 61%)
                        ▲ 100% VRAM across entire 256k context window (76.6 GB to 82.0 GB)
+
+Qwen 4 35B A3B (Q4):   [48k ── 64k ── 80k ── 96k ── 112k ── 128k ── 160k ── 192k ── 256k]
+                       100% Unified VRAM (~40 - 48 t/s, Prompt: 118 - 161 t/s, Draft Acc: 24 - 34%)
+                       ▲ 100% VRAM across entire 256k context window (23.7 GB to 25.3 GB)
+
+Qwen 4 35B A3B (Q8):   [48k ── 64k ── 80k ── 96k ── 112k ── 128k ── 160k ── 192k ── 256k]
+                       100% Unified VRAM (~28 - 33 t/s, Prompt: 80 - 123 t/s, Draft Acc: 29 - 40%)
+                       ▲ 100% VRAM across entire 256k context window (37.9 GB to 38.5 GB)
 ```
 
 ---
@@ -205,9 +226,49 @@ Thanks to its compact 2-KV-head hybrid `qwen35moe` architecture, each 256k conte
 
 *Key finding: Raising the TTM VRAM pool from 72 GB / 80 GB to **88 GB** (with `OLLAMA_NUM_PARALLEL=1`) enables full 50/50 GPU offload on Unsloth `UD-Q4_K_XL` all the way to 256k context (`82.0 GB` ROCm VRAM / `86 GiB` total OS RAM used out of `91 GiB` usable), delivering ~22–31 t/s generation and ~66–76 t/s prompt evaluation without spilling to CPU.*
 
+#### 6. Qwen4-35B-A3B (UD-Q4_K_XL, 36.2 GB, MTP Draft=4)
+
+*Architecture: 40 layers (10 × [3 Gated DeltaNet + 1 Qwen Sparse Attention]), 2 KV heads, head dim 256, MoE 256 experts (8 routed + 1 shared active, ~3B active params) + 20B per-layer n-gram engram table (`11.5 GB` IQ4_NL) + embedded 2B MTP layer, native 1M context.*
+
+With Ollama mapping the 11.5 GB per-layer n-gram engram table on demand from host memory/pagecache, the 24.7 GB core MoE + MTP + vision weights and KV cache occupy only **23.7 to 25.3 GB** of ROCm VRAM across the entire 256k context window (`42/42` layers, 100% GPU offload).
+
+| Context Size | GPU Offload | Total VRAM Used | Prompt Eval Speed | Generation Speed | MTP Acceptance Rate |
+|---|---|---|---|---|---|
+| **48k (49152)** | **100% Unified VRAM** | 23.73 GB | 161.1 t/s | **44.2 t/s** | 29.3% |
+| **64k (65536)** | **100% Unified VRAM** | 23.80 GB | 157.6 t/s | **46.2 t/s** | 32.4% |
+| **80k (81920)** | **100% Unified VRAM** | 23.92 GB | 138.9 t/s | **43.8 t/s** | 29.2% |
+| **96k (98304)** | **100% Unified VRAM** | 24.04 GB | 148.1 t/s | **47.0 t/s** | 32.9% |
+| **112k (114688)**| **100% Unified VRAM** | 24.16 GB | 149.1 t/s | **47.6 t/s** | 33.7% |
+| **128k (131072)**| **100% Unified VRAM** | 24.29 GB | 130.2 t/s | **46.9 t/s** | 31.6% |
+| **160k (163840)**| **100% Unified VRAM** | 24.53 GB | 137.1 t/s | **40.5 t/s** | 24.2% |
+| **192k (196608)**| **100% Unified VRAM** | 24.77 GB | 132.1 t/s | **42.5 t/s** | 33.1% |
+| **256k (262144)**| **100% Unified VRAM** | 25.25 GB | 117.5 t/s | **45.1 t/s** | 30.7% |
+
+*Key finding: Qwen4-35B-A3B Q4 delivers **~40.5–47.6 tokens/s** generation and **~118–161 tokens/s** prompt evaluation across 48k–256k context while consuming only **25.3 GB** of ROCm VRAM at 256k.*
+
+#### 7. Qwen4-35B-A3B (UD-Q8_K_XL, 62.3 GB, MTP Draft=4)
+
+*Architecture: 40 layers (10 × [3 Gated DeltaNet + 1 Qwen Sparse Attention]), 2 KV heads, head dim 256, MoE 256 experts (8 routed + 1 shared active, ~3B active params) + 20B per-layer n-gram engram table (`21.8 GB` Q8_0) + embedded 2B MTP layer, native 1M context.*
+
+With the `21.8 GB` Q8_0 engram table mapped on demand and the `40.5 GB` core MoE + MTP + `0.90 GB` vision weights resident in unified GPU memory, total ROCm VRAM stays flat between **37.9 GB and 38.5 GB** all the way to 256k context (`42/42` layers, 100% GPU offload).
+
+| Context Size | GPU Offload | Total VRAM Used | Prompt Eval Speed | Generation Speed | MTP Acceptance Rate |
+|---|---|---|---|---|---|
+| **48k (49152)** | **100% Unified VRAM** | 37.90 GB | 122.9 t/s | **32.2 t/s** | 37.8% |
+| **64k (65536)** | **100% Unified VRAM** | 37.94 GB | 89.9 t/s | **31.7 t/s** | 39.7% |
+| **80k (81920)** | **100% Unified VRAM** | 38.01 GB | 80.3 t/s | **29.6 t/s** | 33.5% |
+| **96k (98304)** | **100% Unified VRAM** | 38.07 GB | 103.6 t/s | **32.9 t/s** | 40.0% |
+| **112k (114688)**| **100% Unified VRAM** | 38.14 GB | 84.4 t/s | **30.5 t/s** | 35.2% |
+| **128k (131072)**| **100% Unified VRAM** | 38.20 GB | 92.4 t/s | **29.7 t/s** | 32.9% |
+| **160k (163840)**| **100% Unified VRAM** | 38.33 GB | 98.8 t/s | **27.8 t/s** | 29.3% |
+| **192k (196608)**| **100% Unified VRAM** | 38.46 GB | 109.0 t/s | **27.8 t/s** | 29.4% |
+| **256k (262144)**| **100% Unified VRAM** | 38.22 GB | 104.5 t/s | **29.1 t/s** | 32.5% |
+
+*Key finding: Near-lossless `UD-Q8_K_XL` runs 100% in unified GPU VRAM at **~28–33 tokens/s** up to 256k context while using only **38.2–38.5 GB** of the 88 GB VRAM pool, leaving nearly 50 GB free.*
+
 ---
 
-### 6. Hardware Comparison Summary (at 64k & 256k Context)
+### 8. Hardware Comparison Summary (at 64k & 256k Context)
 
 | Model & Quantization | File Size | Memory (64k / 256k) | Gen Speed (64k / 256k) | Prompt Speed (64k / 256k) | Evaluation Summary |
 |---|---|---|---|---|---|
@@ -216,3 +277,5 @@ Thanks to its compact 2-KV-head hybrid `qwen35moe` architecture, each 256k conte
 | **Flint (40B-A2.5B) Q8_0** | 39.4 GB | 39.3 GB / 39.5 GB | **43.3 t/s / 44.5 t/s** | **105.4 t/s / 124.4 t/s** | **High Precision Agent Model**: Near-lossless 8-bit precision, solid ~44 t/s flat up to 256k context. |
 | **Qwen3.8-27B UD-Q4_K_XL** | 18.5 GB | 22.4 GB / 34.7 GB | **25.5 t/s / 24.7 t/s** | **64.9 t/s / 73.5 t/s** | **Flagship Dense**: Solid ~25 t/s throughput up to 256k context with no PCIe penalty. |
 | **Ornith-1.5-122B UD-Q4_K_XL** | 80.6 GB | 77.0 GB / 82.0 GB | **22.7 t/s / 24.5 t/s** | **76.2 t/s / 66.3 t/s** | **Flagship 122B MoE**: Frontier reasoning/coding at ~23–31 t/s up to 256k context (requires 88 GB VRAM pool, `-np 1`). |
+| **Qwen4-35B-A3B UD-Q4_K_XL** | 36.2 GB | 23.8 GB / 25.3 GB | **46.2 t/s / 45.1 t/s** | **157.6 t/s / 117.5 t/s** | **Qwen4 Speed Sweet Spot**: Hybrid DeltaNet + Sparse Attention + engram; ~41–48 t/s up to 256k in 25.3 GB VRAM. |
+| **Qwen4-35B-A3B UD-Q8_K_XL** | 62.3 GB | 37.9 GB / 38.2 GB | **31.7 t/s / 29.1 t/s** | **89.9 t/s / 104.5 t/s** | **Qwen4 High Precision**: Near-lossless 8-bit + Q8_0 engram at ~28–33 t/s up to 256k in ~38.2 GB VRAM. |

@@ -248,3 +248,37 @@ Les modèles ont été envoyés sur ollama.com, il n'est pas nécessaire de les 
 - `ollama push jetelain/Inkling-2-Mini`
 - `ollama push jetelain/Inkling-2-Mini:q4`
 - `ollama push jetelain/Inkling-2-Mini:q8`
+
+
+## Qwen 4 35B A3B
+
+1. Récupérer les fichiers [Qwen4-35B-A3B.txt](models/Qwen4-35B-A3B/Qwen4-35B-A3B.txt), [Qwen4-35B-A3B-Q4.txt](models/Qwen4-35B-A3B/Qwen4-35B-A3B-Q4.txt) et [Qwen4-35B-A3B-Q8.txt](models/Qwen4-35B-A3B/Qwen4-35B-A3B-Q8.txt)
+
+2. Télécharger les fichiers gguf de Unsloth
+- `curl -LO https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf`
+- `curl -LO https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf`
+- `curl -LO https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/UD-Q8_K_XL/Qwen4-35B-A3B-UD-Q8_K_XL-00001-of-00002.gguf`
+- `curl -LO https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/UD-Q8_K_XL/Qwen4-35B-A3B-UD-Q8_K_XL-00002-of-00002.gguf`
+- `curl -LO https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/mmproj-BF16.gguf`
+
+3. Vérifier les gguf
+
+`sha256sum *.gguf`
+
+| Fichier                                      | SHA256                                                           |
+|----------------------------------------------|------------------------------------------------------------------|
+| Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf | c70ce391c1a6bb464837e52c5c5648292cb48b7ab38fb01b2238ed0676b97cb8 |
+| Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf | 419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4 |
+| Qwen4-35B-A3B-UD-Q8_K_XL-00001-of-00002.gguf | fd55f4db710a8b485d1cbc9fdf251e3e66291c23b97c7215cd97f327687fa9c7 |
+| Qwen4-35B-A3B-UD-Q8_K_XL-00002-of-00002.gguf | 537fac733dd303202d4d13e517fd27eb0726b4e6452a45ae6540fa5db067ba0e |
+| mmproj-BF16.gguf                             | db3ccef727493272bd338ca87a3e186caaf5fe442118de1c561f7e07ac15a70e |
+
+4. Créer les modèles avec ollama
+- `ollama create jetelain/Qwen4-35B-A3B -f Qwen4-35B-A3B.txt`
+- `ollama create jetelain/Qwen4-35B-A3B:q4 -f Qwen4-35B-A3B-Q4.txt`
+- `ollama create jetelain/Qwen4-35B-A3B:q8 -f Qwen4-35B-A3B-Q8.txt`
+
+5. Publier les modèles
+- `ollama push jetelain/Qwen4-35B-A3B`
+- `ollama push jetelain/Qwen4-35B-A3B:q4`
+- `ollama push jetelain/Qwen4-35B-A3B:q8`

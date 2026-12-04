@@ -8,10 +8,10 @@ This document contains copy-paste ready descriptions for [ollama.com](https://ol
 
 | Hardware Tier | Usable VRAM / RAM | Recommended Model & Tag | Expected Throughput | Max Efficient Context |
 |---|---|---|---|---|
-| **Entry / Laptop (8 GB VRAM)** | 8 GB GPU + 32–64 GB RAM | `jetelain/Qwen3.5-4B:latest` (Q4 MTP)<br>`jetelain/Qwen3.5-4B:q6` (Q6 MTP)<br>`jetelain/Qwen3.6-35B-A3B:q4`<br>`jetelain/Qwen3.6-35B-A3B:latest` (Q8) | ~112 t/s (4B Q4)<br>~43 t/s (4B Q6)<br>~35 t/s (35B q4)<br>~23 t/s (35B Q8) | 78k (100% GPU)<br>128k (4B Q6 MTP)<br>160k–192k (q4)<br>112k (Q8) |
-| **Midrange / Desktop (16 GB VRAM)** | 16 GB GPU + 64 GB RAM | `jetelain/Qwen3.6-35B-A3B:q4`<br>`jetelain/Qwen3.6-35B-A3B:latest` (Q8)<br>`jetelain/Qwen3.8-27B:i3`<br>`jetelain/Qwen3.5-9B:latest`<br>`jetelain/Inkling-2-Mini:q4` | ~90–100 t/s (35B q4)<br>~58 t/s (35B Q8)<br>~40–77 t/s (27B i3)<br>~65 t/s (9B)<br>~43–54 t/s (Inkling Q4) | 160k (q4 / Q8)<br>48k (100% GPU)<br>160k+ (100% GPU)<br>16k (≥ 20 t/s) |
-| **High-End Enthusiast (24 GB VRAM)** | 24 GB GPU (RTX 3090/4090) | `jetelain/Qwen3.6-35B-A3B:latest` (Q8)<br>`jetelain/Qwen3.8-27B:latest` (Q4)<br>`jetelain/Gemma-4-31B:latest`<br>`jetelain/Inkling-2-Mini:q4` | ~70–85 t/s<br>~35–45 t/s<br>~40–50 t/s<br>Fast (full GPU) | 64k–128k<br>64k<br>64k<br>32k–64k+ |
-| **Unified Memory Server / Mac (64–96 GB+)** | 56–88 GB VRAM (64–96 GB Unified) | `jetelain/Qwen3.6-35B-A3B:code` (Q8)<br>`jetelain/Flint:q8` (Q8)<br>`jetelain/Qwen3.8-27B:latest` (Q4)<br>`jetelain/Gemma-4-26B-A4B:latest` (Q8) | ~70–74 t/s (35B Q8)<br>~43–48 t/s (Flint Q8)<br>~23–26 t/s (27B Q4)<br>~50 t/s (Gemma Q8) | **256k** (100% VRAM)<br>**256k** (100% VRAM)<br>**256k** (100% VRAM)<br>128k+ |
+| **Entry / Laptop (8 GB VRAM)** | 8 GB GPU + 32–64 GB RAM | `jetelain/Qwen3.5-4B:latest` (Q4 MTP)<br>`jetelain/Qwen3.5-4B:q6` (Q6 MTP)<br>`jetelain/Qwen3.6-35B-A3B:q4`<br>`jetelain/Qwen4-35B-A3B:q4`<br>`jetelain/Qwen3.6-35B-A3B:latest` (Q8) | ~112 t/s (4B Q4)<br>~43 t/s (4B Q6)<br>~35 t/s (3.6 35B q4)<br>~21–25 t/s (4 35B q4)<br>~23 t/s (3.6 35B Q8) | 78k (100% GPU)<br>128k (4B Q6 MTP)<br>160k–192k (3.6 q4)<br>112k (4 q4 ≥ 20 t/s)<br>112k (3.6 Q8) |
+| **Midrange / Desktop (16 GB VRAM)** | 16 GB GPU + 64 GB RAM | `jetelain/Qwen3.6-35B-A3B:q4`<br>`jetelain/Qwen4-35B-A3B:q4`<br>`jetelain/Qwen3.6-35B-A3B:latest` (Q8)<br>`jetelain/Qwen3.8-27B:i3`<br>`jetelain/Qwen3.5-9B:latest`<br>`jetelain/Inkling-2-Mini:q4` | ~90–100 t/s (3.6 q4)<br>Fast (hybrid offload)<br>~58 t/s (3.6 Q8)<br>~40–77 t/s (27B i3)<br>~65 t/s (9B)<br>~43–54 t/s (Inkling Q4) | 160k (3.6 q4 / Q8)<br>160k+<br>160k<br>48k (100% GPU)<br>160k+ (100% GPU)<br>16k (≥ 20 t/s) |
+| **High-End Enthusiast (24 GB VRAM)** | 24 GB GPU (RTX 3090/4090) | `jetelain/Qwen3.6-35B-A3B:latest` (Q8)<br>`jetelain/Qwen4-35B-A3B:q4`<br>`jetelain/Qwen3.8-27B:latest` (Q4)<br>`jetelain/Gemma-4-31B:latest`<br>`jetelain/Inkling-2-Mini:q4` | ~70–85 t/s<br>Fast (24.7 GB core)<br>~35–45 t/s<br>~40–50 t/s<br>Fast (full GPU) | 64k–128k<br>128k–256k<br>64k<br>64k<br>32k–64k+ |
+| **Unified Memory Server / Mac (64–96 GB+)** | 56–88 GB VRAM (64–96 GB Unified) | `jetelain/Qwen3.6-35B-A3B:code` (Q8)<br>`jetelain/Qwen4-35B-A3B:q8`<br>`jetelain/Qwen4-35B-A3B:q4`<br>`jetelain/Flint:q8` (Q8)<br>`jetelain/Qwen3.8-27B:latest` (Q4)<br>`jetelain/Gemma-4-26B-A4B:latest` (Q8) | ~70–74 t/s (3.6 Q8)<br>~28–33 t/s (4 Q8)<br>~41–48 t/s (4 q4)<br>~43–48 t/s (Flint Q8)<br>~23–26 t/s (27B Q4)<br>~50 t/s (Gemma Q8) | **256k** (100% VRAM)<br>**256k** (100% VRAM)<br>**256k** (100% VRAM)<br>**256k** (100% VRAM)<br>**256k** (100% VRAM)<br>128k+ |
 | **High-Memory Unified Server / Mac (96–128 GB+)** | 88–120 GB VRAM (96–128 GB+ Unified) | `jetelain/Ornith-1.5-122b:latest` (Q4 MTP) | ~22–31 t/s (122B Q4) | **256k** (100% VRAM, `-np 1`) |
 
 ---
@@ -660,6 +660,77 @@ curl http://localhost:11434/api/create -d '{
   "from": "jetelain/Inkling-2-Mini:q8",
   "parameters": {
     "num_ctx": 8192
+  }
+}'
+```
+````
+
+---
+
+# 11. Family: `jetelain/Qwen4-35B-A3B`
+
+### Ollama Model Card Description (`jetelain/Qwen4-35B-A3B`)
+
+````markdown
+# Qwen 4 35B A3B (Unsloth Dynamic, Engram, MTP & Vision)
+
+Alibaba Qwen 4 Mixture-of-Experts (MoE) foundation model featuring **35B core parameters (~3B active per token, 8 routed + 1 shared out of 256 experts)**, a **20B per-layer n-gram embedding table (engram)**, and an embedded **2B Multi-Token Prediction (MTP)** head on a hybrid **Gated DeltaNet + Qwen Sparse Attention** architecture (40 layers, 2 KV heads, native **1M context**).
+
+Packaged with **Unsloth Dynamic v3.1 Quantization (`UD-Q4_K_XL` & `UD-Q8_K_XL`)**, integrated **Multimodal Vision (`mmproj-BF16`)**, and Ollama's native `qwen4` renderer/parser for thinking traces, tool calling, and multimodal inputs.
+
+## 🚀 Key Highlights
+
+- **Hybrid Linear + Sparse Attention (40 Layers)**: 10 blocks of 3 Gated DeltaNet layers + 1 Qwen Sparse Attention layer (2 KV heads, head dim 256), minimizing KV cache growth all the way to **1,048,576** native context.
+- **20B Per-Layer Engram Table**: Split into `-00002-of-00002.gguf` (`11.5 GB` `IQ4_NL` in Q4, `21.8 GB` `Q8_0` in Q8) and mapped on demand by Ollama, boosting factual and coding knowledge without inflating GPU VRAM.
+- **Unsloth Dynamic v3.1 (`UD-Q4_K_XL` & `UD-Q8_K_XL`)**: `UD-Q4_K_XL` preserves 95.0% accuracy vs 95.3% BF16 across GSM8K/MATH-500/CRUXEval-O/MMLU-Pro and scores 1.000 on RULER up to 128K.
+- **Native MTP Speculative Decoding (`draft_num_predict: 4`)**: Embedded MTP head (~24–40% draft acceptance) accelerating generation without a separate draft model.
+- **Multimodal Vision Included**: Bundled with `mmproj-BF16` (`903 MB`) for image and visual-coding tasks.
+
+## 📦 Tags & Variants
+
+| Tag | Quantization | Total Size | Default Settings | Target Use Case |
+|---|---|---|---|---|
+| `latest` / `q4` | UD-Q4_K_XL | 37 GB (24.7 GB core + 11.5 GB IQ4_NL engram + 0.9 GB mmproj) | temp 1.0, top_p 0.95, top_k 20, draft 4 | **Recommended Sweet Spot**: ~21–25 t/s up to 112k on 8 GB laptops; ~41–48 t/s up to 256k on unified memory |
+| `q8` | UD-Q8_K_XL | 63 GB (40.5 GB core + 21.8 GB Q8_0 engram + 0.9 GB mmproj) | temp 1.0, top_p 0.95, top_k 20, draft 4 | Near-lossless 8-bit precision (~28–33 t/s up to 256k in ~38.2 GB VRAM on unified memory) |
+
+## 💡 Usage Recommendations
+
+### 1. Fast CLI Run
+```bash
+# Recommended sweet spot (quality + speed):
+ollama run jetelain/Qwen4-35B-A3B:q4
+
+# Near-lossless Q8 precision:
+ollama run jetelain/Qwen4-35B-A3B:q8
+```
+
+### 2. Hardware Recommendations
+- **8 GB VRAM (Laptops with 64 GB RAM)**:
+  - Use `:q4` up to **112k context** (`20.8–24.7 t/s` generation, `~30.1–31.5 GB` Host RAM). Still runs at `14.9–15.1 t/s` at 128k–160k and `10.6 t/s` at 256k.
+  - `:q8` also fits 64 GB RAM via on-demand engram mapping (`9.2–14.6 t/s` across 48k–256k, `~54.3–57.1 GB` Host RAM).
+- **24 GB VRAM GPUs (RTX 3090 / 4090) + 32–64 GB RAM**: Core Q4 weights + KV cache fit comfortably in 24 GB VRAM while the 11.5 GB engram maps from host RAM.
+- **Unified Memory (64–96 GB / Apple Silicon / AMD Strix Halo)**:
+  - `:q4`: 100% GPU offload (`42/42` layers) at **~40.5–47.6 t/s** generation (`~118–161 t/s` prompt) all the way to **256k context** (`23.7–25.3 GB` VRAM).
+  - `:q8`: 100% GPU offload (`42/42` layers) at **~27.8–32.9 t/s** generation (`~80–123 t/s` prompt) all the way to **256k context** (`37.9–38.5 GB` VRAM).
+
+### 3. 💡 Hardware Alias Tip (Zero Disk Overhead)
+
+```bash
+# On 8 GB Laptops with 64 GB RAM (112k context sustaining >= 20 t/s on Q4):
+curl http://localhost:11434/api/create -d '{
+  "model": "Qwen4-35B-A3B",
+  "from": "jetelain/Qwen4-35B-A3B:q4",
+  "parameters": {
+    "num_ctx": 114688
+  }
+}'
+
+# On 64-96 GB Unified Memory Servers (256k context at ~28-33 t/s on Q8):
+curl http://localhost:11434/api/create -d '{
+  "model": "Qwen4-35B-A3B",
+  "from": "jetelain/Qwen4-35B-A3B:q8",
+  "parameters": {
+    "num_ctx": 262144
   }
 }'
 ```

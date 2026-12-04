@@ -9,10 +9,12 @@ NVIDIA RTX 4070 8GB Mobile with Intel Core Ultra 9 185H (64GB RAM)
 ```bash
 # Option A: Balanced Quality & High Speed (UD-Q4_K_XL - Recommended Sweet Spot for 64GB RAM)
 ollama pull jetelain/Qwen3.6-35B-A3B:q4
+ollama pull jetelain/Qwen4-35B-A3B:q4
 
-# Option B: Maximum Reasoning Quality (UD-Q8_K_XL - 40GB, fits in 64GB RAM)
+# Option B: Maximum Reasoning Quality (UD-Q8_K_XL - fits in 64GB RAM)
 ollama pull jetelain/Qwen3.6-35B-A3B:latest
 ollama pull jetelain/Qwen3.6-35B-A3B:code
+ollama pull jetelain/Qwen4-35B-A3B:q8
 
 # Dense Models
 ollama pull jetelain/Qwen3.5-4B
@@ -56,6 +58,15 @@ curl http://localhost:11434/api/create -d '{
     "num_ctx": 163840
   }
 }'
+
+# 112k context: largest size maintaining >= 20 t/s for Qwen4-35B-A3B Q4 (~20-25 t/s)
+curl http://localhost:11434/api/create -d '{
+  "model": "Qwen4-35B-A3B",
+  "from": "jetelain/Qwen4-35B-A3B:q4",
+  "parameters": {
+    "num_ctx": 114688
+  }
+}'
 ```
 
 ## Benchmark results (Tokens / second)
@@ -82,6 +93,13 @@ Qwen 3.6 35B A3B (q4): [48k ── 64k ── 80k ── 96k ── 112k ── 
 Qwen 3.6 35B A3B (q8): [48k ── 56k ── 64k ── 80k ── 96k ── 112k] ────── 128k ── 160k ── 256k
                                         ~20 - 25.7 tokens/s                 (17.8 t/s)(16.8 t/s)(13.7 t/s)
                                         ▲ Max ≥ 20 t/s: 112k (Max Quality)
+
+Qwen 4 35B A3B (q4):   [48k ── 64k ── 80k ── 96k ── 112k] ── 128k ── 160k ── 192k ── 256k
+                                ~20 - 24.7 tokens/s          (15.1)  (14.9)  (12.3)  (10.6)
+                                ▲ Max ≥ 20 t/s: 112k
+
+Qwen 4 35B A3B (q8):   [48k ── 64k ── 80k ── 96k ── 112k ── 128k ── 160k ── 192k ── 256k]
+                                ~9.2 - 14.6 tokens/s (mmap engram + 64GB RAM)
 
 Qwen 3.8 27B (Dense):  [48k]
                        2.36 tokens/s (Prompt: 0.58 t/s)
@@ -229,9 +247,47 @@ Because Qwen3.8-27B is a dense model, generating every single token requires str
 
 *Key finding: Dense models larger than 12B cannot achieve interactive speeds (>20 t/s) when partially offloaded across PCIe / DDR5 system memory. Qwen3.8-27B should be reserved for systems with 16GB+ VRAM or unified memory AI servers (e.g. GMKtec Evo-X2).*
 
+#### 5. Qwen4-35B-A3B: Quantization & Context Sweep
+
+*Architecture: 40 layers (10 × [3 Gated DeltaNet + 1 Qwen Sparse Attention]), 2 KV heads, head dim 256, MoE 256 experts (8 routed + 1 shared active, ~3B active params) + 20B per-layer n-gram engram table + embedded 2B MTP layer, native 1M context.*
+
+Because Qwen4-35B-A3B pairs a ~3B active MoE core with a 20B per-layer n-gram embedding table (split into `-00002-of-00002.gguf`, 11.5 GB in `IQ4_NL` / 21.8 GB in `Q8_0`), its total footprint is larger than Qwen3.6-35B-A3B (`~37 GB` in Q4, `~63 GB` in Q8 including `mmproj-BF16`). With Ollama offloading expert and engram weights into the 64GB DDR5 host memory (`--load-mode none` / on-demand mmap), both Q4 and Q8 run across the full 48k–256k context sweep without swapping.
+
+##### A. UD-Q4_K_XL (`jetelain/Qwen4-35B-A3B:q4`, 37 GB, MTP Draft=4)
+
+| Context Size | GPU Offload | Host RAM (CUDA_Host) | Peak VRAM | Prompt Eval Speed | Generation Speed | MTP Acceptance Rate |
+|---|---|---|---|---|---|---|
+| **48k (49152)** | 13% GPU / 87% CPU (42/42) | 30.14 GB | 4.32 GB | 33.4 t/s | **24.7 t/s** | 36.5% |
+| **64k (65536)** | 12% GPU / 88% CPU (42/42) | 30.31 GB | 4.16 GB | 22.5 t/s | **22.5 t/s** | 31.0% |
+| **80k (81920)** | 11% GPU / 89% CPU (42/42) | 30.77 GB | 3.85 GB | 21.8 t/s | **22.6 t/s** | 31.6% |
+| **96k (98304)** | 10% GPU / 90% CPU (41/42) | 31.10 GB | 3.52 GB | 20.5 t/s | **20.0 t/s** | 27.0% |
+| **112k (114688)**| 10% GPU / 90% CPU (35/42) | 31.49 GB | 3.50 GB | 21.9 t/s | **20.8 t/s** | 40.4% |
+| **128k (131072)**| 10% GPU / 90% CPU (31/42) | 31.72 GB | 3.41 GB | 18.9 t/s | **15.1 t/s** | 27.8% |
+| **160k (163840)**| 9% GPU / 91% CPU (25/42) | 32.09 GB | 3.37 GB | 18.5 t/s | **14.9 t/s** | 34.4% |
+| **192k (196608)**| 9% GPU / 91% CPU (18/42) | 32.51 GB | 3.31 GB | 17.4 t/s | **12.3 t/s** | 31.2% |
+| **256k (262144)**| 9% GPU / 91% CPU (10/42) | 33.17 GB | 3.34 GB | 17.8 t/s | **10.6 t/s** | 32.2% |
+
+*Key finding: Sustains the **≥ 20 tokens/s** interactive target up to **112k context** (`20.8 t/s`, peaking at `24.7 t/s` at 48k) within ~30–31.5 GB Host RAM. Beyond 112k, progressive layer eviction slows generation to `15.1 t/s` at 128k and `10.6 t/s` at 256k.*
+
+##### B. UD-Q8_K_XL (`jetelain/Qwen4-35B-A3B:q8`, 63 GB, MTP Draft=4)
+
+| Context Size | GPU Offload | Host RAM (CUDA_Host) | Peak VRAM | Prompt Eval Speed | Generation Speed | MTP Acceptance Rate |
+|---|---|---|---|---|---|---|
+| **48k (49152)** | 8% GPU / 92% CPU (32/42) | 54.30 GB | 4.52 GB | 13.1 t/s | **14.6 t/s** | 37.3% |
+| **64k (65536)** | 7% GPU / 93% CPU (29/42) | 54.57 GB | 4.36 GB | 20.7 t/s | **11.0 t/s** | 24.0% |
+| **80k (81920)** | 7% GPU / 93% CPU (26/42) | 54.86 GB | 4.22 GB | 20.8 t/s | **12.2 t/s** | 31.8% |
+| **96k (98304)** | 7% GPU / 93% CPU (23/42) | 55.14 GB | 4.06 GB | 16.6 t/s | **13.3 t/s** | 39.5% |
+| **112k (114688)**| 7% GPU / 93% CPU (21/42) | 55.35 GB | 4.01 GB | 16.7 t/s | **10.5 t/s** | 28.1% |
+| **128k (131072)**| 7% GPU / 93% CPU (18/42) | 55.66 GB | 3.88 GB | 18.9 t/s | **11.4 t/s** | 33.7% |
+| **160k (163840)**| 6% GPU / 94% CPU (14/42) | 56.10 GB | 3.76 GB | 15.4 t/s | **10.2 t/s** | 31.6% |
+| **192k (196608)**| 6% GPU / 94% CPU (11/42) | 56.43 GB | 3.71 GB | 14.9 t/s | **9.2 t/s** | 28.6% |
+| **256k (262144)**| 6% GPU / 94% CPU (6/42) | 57.12 GB | 3.73 GB | 14.7 t/s | **10.1 t/s** | 36.7% |
+
+*Key finding: Despite its 63 GB footprint (including the 21.8 GB Q8_0 engram table), `:q8` runs cleanly across the entire 48k–256k sweep on 64 GB RAM at **9.2–14.6 tokens/s**. Useful when maximum precision is prioritized over the 20 t/s threshold.*
+
 ---
 
-### 5. Hardware Comparison Summary (at 48k & 64k Context)
+### 6. Hardware Comparison Summary (at 48k & 64k Context)
 
 | Model & Quantization | File Size | Memory Split (64k) | Generation Speed (64k) | Prompt Speed (64k) | Evaluation Summary |
 |---|---|---|---|---|---|
@@ -241,4 +297,6 @@ Because Qwen3.8-27B is a dense model, generating every single token requires str
 | **Qwen3.5-9B UD-Q4_K_XL** | 5.71 GB | 58% GPU / 42% CPU (4.34 GB VRAM) | **23.2 t/s** | 39.8 t/s | **Best Dense Quality**: Meets ≥ 20 t/s goal up to 88k context. |
 | **Qwen3.6-35B-A3B UD-Q4_K_XL** | 21.3 GB | 19% GPU / 81% CPU (4.29 GB VRAM) | **35.8 t/s** | 39.5 t/s | **Sweet Spot (Speed + Quality)**: Fixes i3 quality degradation, maintains >30 t/s up to 128k and ≥ 20 t/s up to 192k context. |
 | **Qwen3.6-35B-A3B UD-Q8_K_XL** | 36.4 GB | 11% GPU / 89% CPU (4.25 GB VRAM) | **23.0 t/s** | 26.9 t/s | **Max Precision**: Highest reasoning/code quality, maintains ≥ 20 t/s up to 112k context on 64GB RAM. |
+| **Qwen4-35B-A3B UD-Q4_K_XL** | 36.2 GB | 12% GPU / 88% CPU (4.16 GB VRAM) | **22.5 t/s** | 22.5 t/s | **Qwen4 Agentic Sweet Spot**: Meets ≥ 20 t/s up to 112k context (`24.7 t/s` at 48k) including 11.5 GB engram. |
+| **Qwen4-35B-A3B UD-Q8_K_XL** | 62.3 GB | 7% GPU / 93% CPU (4.36 GB VRAM) | **11.0 t/s** | 20.7 t/s | **Qwen4 Max Precision**: Fits 64GB RAM (`14.6 t/s` at 48k, `10.1 t/s` at 256k) via on-demand engram mapping. |
 | **Qwen3.8-27B UD-IQ3_S** | 11.2 GB | 37% GPU / 63% CPU (5.02 GB VRAM) | 2.36 t/s (48k) | 0.58 t/s | ❌ Dense RAM bottleneck on 8GB GPU. |
