@@ -11,7 +11,7 @@ This document contains copy-paste ready descriptions for [ollama.com](https://ol
 | **Entry / Laptop (8 GB VRAM)** | 8 GB GPU + 32–64 GB RAM | `jetelain/Qwen3.5-4B:latest` (Q4 MTP)<br>`jetelain/Qwen3.5-4B:q6` (Q6 MTP)<br>`jetelain/Qwen3.6-35B-A3B:q4`<br>`jetelain/Qwen4-35B-A3B:q4`<br>`jetelain/Qwen3.6-35B-A3B:latest` (Q8) | ~112 t/s (4B Q4)<br>~43 t/s (4B Q6)<br>~35 t/s (3.6 35B q4)<br>~21–25 t/s (4 35B q4)<br>~23 t/s (3.6 35B Q8) | 78k (100% GPU)<br>128k (4B Q6 MTP)<br>160k–192k (3.6 q4)<br>112k (4 q4 ≥ 20 t/s)<br>112k (3.6 Q8) |
 | **Midrange / Desktop (16 GB VRAM)** | 16 GB GPU + 64 GB RAM | `jetelain/Qwen3.6-35B-A3B:q4`<br>`jetelain/Qwen4-35B-A3B:q4`<br>`jetelain/Qwen3.6-35B-A3B:latest` (Q8)<br>`jetelain/Qwen3.8-27B:i3`<br>`jetelain/Qwen3.5-9B:latest`<br>`jetelain/Inkling-2-Mini:q4` | ~90–100 t/s (3.6 q4)<br>Fast (hybrid offload)<br>~58 t/s (3.6 Q8)<br>~40–77 t/s (27B i3)<br>~65 t/s (9B)<br>~43–54 t/s (Inkling Q4) | 160k (3.6 q4 / Q8)<br>160k+<br>160k<br>48k (100% GPU)<br>160k+ (100% GPU)<br>16k (≥ 20 t/s) |
 | **High-End Enthusiast (24 GB VRAM)** | 24 GB GPU (RTX 3090/4090) | `jetelain/Qwen3.6-35B-A3B:latest` (Q8)<br>`jetelain/Qwen4-35B-A3B:q4`<br>`jetelain/Qwen3.8-27B:latest` (Q4)<br>`jetelain/Gemma-4-31B:latest`<br>`jetelain/Inkling-2-Mini:q4` | ~70–85 t/s<br>Fast (24.7 GB core)<br>~35–45 t/s<br>~40–50 t/s<br>Fast (full GPU) | 64k–128k<br>128k–256k<br>64k<br>64k<br>32k–64k+ |
-| **Unified Memory Server / Mac (64–96 GB+)** | 56–88 GB VRAM (64–96 GB Unified) | `jetelain/Qwen3.6-35B-A3B:code` (Q8)<br>`jetelain/Qwen4-35B-A3B:q8`<br>`jetelain/Qwen4-35B-A3B:q4`<br>`jetelain/Flint:q8` (Q8)<br>`jetelain/Qwen3.8-27B:latest` (Q4)<br>`jetelain/Gemma-4-26B-A4B:latest` (Q8) | ~70–74 t/s (3.6 Q8)<br>~28–33 t/s (4 Q8)<br>~41–48 t/s (4 q4)<br>~43–48 t/s (Flint Q8)<br>~23–26 t/s (27B Q4)<br>~50 t/s (Gemma Q8) | **256k** (100% VRAM)<br>**256k** (100% VRAM)<br>**256k** (100% VRAM)<br>**256k** (100% VRAM)<br>**256k** (100% VRAM)<br>128k+ |
+| **Unified Memory Server / Mac (64–96 GB+)** | 56–88 GB VRAM (64–96 GB Unified) | `jetelain/Qwen3.6-35B-A3B:code` (Q8)<br>`jetelain/Qwen4-35B-A3B:q4` (64 GB+)<br>`jetelain/Qwen4-35B-A3B:q8` (96 GB+)<br>`jetelain/Flint:q8` (Q8)<br>`jetelain/Qwen3.8-27B:latest` (Q4)<br>`jetelain/Gemma-4-26B-A4B:latest` (Q8) | ~70–74 t/s (3.6 Q8)<br>~41–48 t/s (4 q4)<br>~28–33 t/s (4 Q8)<br>~43–48 t/s (Flint Q8)<br>~23–26 t/s (27B Q4)<br>~50 t/s (Gemma Q8) | **256k** (100% VRAM)<br>**256k** (100% VRAM)<br>**256k** (100% VRAM)<br>**256k** (100% VRAM)<br>**256k** (100% VRAM)<br>128k+ |
 | **High-Memory Unified Server / Mac (96–128 GB+)** | 88–120 GB VRAM (96–128 GB+ Unified) | `jetelain/Ornith-1.5-122b:latest` (Q4 MTP) | ~22–31 t/s (122B Q4) | **256k** (100% VRAM, `-np 1`) |
 
 ---
@@ -709,9 +709,12 @@ ollama run jetelain/Qwen4-35B-A3B:q8
   - Use `:q4` up to **112k context** (`20.8–24.7 t/s` generation, `~30.1–31.5 GB` Host RAM). Still runs at `14.9–15.1 t/s` at 128k–160k and `10.6 t/s` at 256k.
   - `:q8` also fits 64 GB RAM via on-demand engram mapping (`9.2–14.6 t/s` across 48k–256k, `~54.3–57.1 GB` Host RAM).
 - **24 GB VRAM GPUs (RTX 3090 / 4090) + 32–64 GB RAM**: Core Q4 weights + KV cache fit comfortably in 24 GB VRAM while the 11.5 GB engram maps from host RAM.
-- **Unified Memory (64–96 GB / Apple Silicon / AMD Strix Halo)**:
+- **Unified Memory (64 GB — Apple Silicon / AMD Strix Halo)**:
+  - `:q4`: **Recommended for 64 GB** — 100% GPU offload (`42/42` layers) at **~40.5–47.6 t/s** generation (`~118–161 t/s` prompt) all the way to **256k context** (`~25.3 GB` VRAM + `~10.7 GiB` host engram ≈ `~36–37 GiB` total unified RAM).
+  - Avoid `:q8` on 64 GB unified-memory Linux/ROCm servers at 256k context: `ROCm0` (`~38.2 GB`) + `ROCm_Host` `Q8_0` engram (`~20.8 GiB`) + KV/mmproj (`~7+ GiB`) totals **~66 GiB** physical RAM and triggers kernel OOM.
+- **Unified Memory (96 GB+ — Apple Silicon / AMD Strix Halo)**:
   - `:q4`: 100% GPU offload (`42/42` layers) at **~40.5–47.6 t/s** generation (`~118–161 t/s` prompt) all the way to **256k context** (`23.7–25.3 GB` VRAM).
-  - `:q8`: 100% GPU offload (`42/42` layers) at **~27.8–32.9 t/s** generation (`~80–123 t/s` prompt) all the way to **256k context** (`37.9–38.5 GB` VRAM).
+  - `:q8`: 100% GPU offload (`42/42` layers) at **~27.8–32.9 t/s** generation (`~80–123 t/s` prompt) all the way to **256k context** (`37.9–38.5 GB` VRAM + `~20.8 GiB` host engram).
 
 ### 3. 💡 Hardware Alias Tip (Zero Disk Overhead)
 
@@ -725,7 +728,16 @@ curl http://localhost:11434/api/create -d '{
   }
 }'
 
-# On 64-96 GB Unified Memory Servers (256k context at ~28-33 t/s on Q8):
+# On 64 GB Unified Memory Servers (256k context at ~41-48 t/s on Q4):
+curl http://localhost:11434/api/create -d '{
+  "model": "Qwen4-35B-A3B",
+  "from": "jetelain/Qwen4-35B-A3B:q4",
+  "parameters": {
+    "num_ctx": 262144
+  }
+}'
+
+# On 96 GB+ Unified Memory Servers (256k context at ~28-33 t/s on Q8):
 curl http://localhost:11434/api/create -d '{
   "model": "Qwen4-35B-A3B",
   "from": "jetelain/Qwen4-35B-A3B:q8",
