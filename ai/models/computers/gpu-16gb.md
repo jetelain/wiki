@@ -16,10 +16,13 @@ ollama pull jetelain/Qwen3.6-35B-A3B:code
 ollama pull jetelain/Qwen3.6-35B-A3B:q4
 ollama pull jetelain/Qwen3.6-35B-A3B:q4-code
 
-# Option C: Recommended Low VRAM Agentic Model (Flint 40B-A2.5B)
-# - UD-Q4_K_XL: Balanced speed (~64 tokens/s, 11-13 GB VRAM / 11-13 GB RAM)
+# Option C: Recommended Low VRAM Agentic Model (Flint 1.1 / Flint 40B-A2.5B)
+# - Flint 1.1 UD-Q4_K_XL: Balanced speed (~74-82 tokens/s, 11-13 GB VRAM / 11-13 GB RAM)
+ollama pull jetelain/Flint-1.1:q4
+# - Flint 1.1 Q8_0: Maximum coding quality (~50-53 tokens/s, 11-13 GB VRAM / 27-29 GB RAM)
+ollama pull jetelain/Flint-1.1:q8
+# - Legacy Flint v1 (UD-Q4_K_XL / Q8_0)
 ollama pull jetelain/Flint:q4
-# - Q8_0: Maximum coding quality (~45 tokens/s, 11-13 GB VRAM / 27-29 GB RAM)
 ollama pull jetelain/Flint:q8
 
 # Dense Model: Full GPU offload up to 48k context
@@ -48,6 +51,24 @@ curl http://localhost:11435/api/create -H "Content-Type: application/json" -d '{
 curl http://localhost:11435/api/create -H "Content-Type: application/json" -d '{
   "model": "Qwen3.6-35B-A3B-Code",
   "from": "jetelain/Qwen3.6-35B-A3B:code",
+  "parameters": {
+    "num_ctx": 163840
+  }
+}'
+
+# 160k context: Flint 1.1 recommended low VRAM alias for coding agents (~74-82 t/s, 11-13 GB VRAM / 11-13 GB RAM)
+curl http://localhost:11435/api/create -H "Content-Type: application/json" -d '{
+  "model": "Flint-1.1",
+  "from": "jetelain/Flint-1.1:q4",
+  "parameters": {
+    "num_ctx": 163840
+  }
+}'
+
+# 160k context: Flint 1.1 high precision coding alias (~50-53 t/s, 11-13 GB VRAM / 27-29 GB RAM)
+curl http://localhost:11435/api/create -H "Content-Type: application/json" -d '{
+  "model": "Flint-1.1-Q8",
+  "from": "jetelain/Flint-1.1:q8",
   "parameters": {
     "num_ctx": 163840
   }
@@ -131,6 +152,14 @@ Flint (40B A2.5B q4):  [48k ── 64k ── 80k ── 96k ── 112k ── 
 Flint (40B A2.5B q8):  [48k ── 64k ── 80k ── 96k ── 112k ── 128k ── 160k]
                        ~41 - 46 tokens/s (Prompt: 52 - 62 t/s, 50/50 layers)
                        ▲ Partial Offload (11-13 GB VRAM / 27-29 GB RAM) ▲ Maximum Precision Coding: 160k
+
+Flint 1.1 (40B A2.5B q4): [48k ── 64k ── 80k ── 96k ── 112k ── 128k ── 160k]
+                          ~74 - 82 tokens/s (Prompt: 57 - 70 t/s, 50/50 layers)
+                          ▲ Partial Offload (11-13 GB VRAM / 11-13 GB RAM) ▲ Updated Recommended Low-VRAM: 160k
+
+Flint 1.1 (40B A2.5B q8): [48k ── 64k ── 80k ── 96k ── 112k ── 128k ── 160k]
+                          ~50 - 53 tokens/s (Prompt: 51 - 58 t/s, 50/50 layers)
+                          ▲ Partial Offload (11-13 GB VRAM / 27-29 GB RAM) ▲ Updated Maximum Precision Coding: 160k
 
 Qwen 3.8 27B (i3 No MTP): [24k ── 32k ── 48k] ──────────── 56k ───────────── 64k ──────── 72k ─── 80k
                           100% GPU (~40.0 - 40.4 t/s)    (23.1 t/s)        (14.7 t/s)   (18.7 t/s) (20.1 t/s)
@@ -261,7 +290,43 @@ For users prioritizing maximum coding quality and reasoning accuracy, the 8-bit 
 
 *Key finding: Flint Q8 delivers near-lossless 8-bit precision on a standard 16GB GPU at an impressive ~45 tokens/second flat all the way to 160k context, making it an outstanding choice when coding quality is the primary objective.*
 
-#### 5. Inkling 2 Mini (UD-Q4_K_XL, 17.6 GB)
+#### 5. Flint 1.1 40B-A2.5B (UD-Q4_K_XL, 23.4 GB)
+
+*Architecture: 49 layers (2 dense + 47 MoE), 256 experts with 6 active per token plus 1 shared expert (~2.5B active params).*
+
+Flint 1.1 retains the exact same 40B-A2.5B footprint while significantly improving agentic coding (64.5% Terminal-Bench 2.1 vs 54.9% on Flint v1) and reducing unexecutable tool-call errors to ≤0.4% across coding-agent harnesses. On the RTX 4080 16GB desktop, `jetelain/Flint-1.1:q4` offloads all 50/50 layers across GPU VRAM (11.23–12.95 GB) and DDR5 host RAM (10.80–12.89 GB), generating at **74.3 to 81.5 tokens/s** with **57.4 to 70.2 tokens/s** prompt evaluation across 48k–160k context.
+
+| Context Size | GPU Offload | Host Memory (CUDA_Host) | Peak VRAM | Prompt Eval Speed | Generation Speed | MTP Acceptance Rate |
+|---|---|---|---|---|---|---|
+| **48k (49152)** | 55% GPU / 45% CPU (50/50 layers) | 10.80 GB | 12.95 GB | 57.4 t/s | **81.1 t/s** | N/A |
+| **64k (65536)** | 53% GPU / 47% CPU (50/50 layers) | 11.27 GB | 12.52 GB | 62.7 t/s | **80.9 t/s** | N/A |
+| **80k (81920)** | 53% GPU / 47% CPU (50/50 layers) | 11.28 GB | 12.53 GB | 61.5 t/s | **81.5 t/s** | N/A |
+| **96k (98304)** | 51% GPU / 49% CPU (50/50 layers) | 11.75 GB | 12.12 GB | 66.7 t/s | **78.4 t/s** | N/A |
+| **112k (114688)**| 50% GPU / 50% CPU (50/50 layers) | 11.93 GB | 12.00 GB | 70.2 t/s | **79.4 t/s** | N/A |
+| **128k (131072)**| 49% GPU / 51% CPU (50/50 layers) | 12.24 GB | 11.76 GB | 61.0 t/s | **76.6 t/s** | N/A |
+| **160k (163840)**| 47% GPU / 53% CPU (50/50 layers) | 12.89 GB | 11.23 GB | 65.3 t/s | **74.3 t/s** | N/A |
+
+*Key finding: `jetelain/Flint-1.1:q4` sustains **74.3–81.5 tokens/s** all the way to 160k context—faster than Flint v1—while jumping to 64.5% on Terminal-Bench 2.1 and ≤0.4% tool-call errors, making it the top low-VRAM agentic coding model.*
+
+#### 6. Flint 1.1 40B-A2.5B (Q8_0, 39.4 GB)
+
+*Architecture: 49 layers (2 dense + 47 MoE), 256 experts with 6 active per token plus 1 shared expert (~2.5B active params).*
+
+For maximum coding precision, `jetelain/Flint-1.1:q8` offloads all 50/50 layers across GPU VRAM (11.27–12.99 GB) and DDR5 host RAM (26.93–28.91 GB), delivering **50.0 to 52.6 tokens/s** generation and **51.4 to 57.9 tokens/s** prompt ingestion uniformly across 48k–160k context.
+
+| Context Size | GPU Offload | Host Memory (CUDA_Host) | Peak VRAM | Prompt Eval Speed | Generation Speed | MTP Acceptance Rate |
+|---|---|---|---|---|---|---|
+| **48k (49152)** | 33% GPU / 67% CPU (50/50 layers) | 26.93 GB | 12.99 GB | 57.9 t/s | **51.6 t/s** | N/A |
+| **64k (65536)** | 32% GPU / 68% CPU (50/50 layers) | 27.22 GB | 12.73 GB | 54.5 t/s | **52.6 t/s** | N/A |
+| **80k (81920)** | 31% GPU / 69% CPU (50/50 layers) | 27.50 GB | 12.47 GB | 53.1 t/s | **51.5 t/s** | N/A |
+| **96k (98304)** | 31% GPU / 69% CPU (50/50 layers) | 27.78 GB | 12.24 GB | 54.5 t/s | **50.8 t/s** | N/A |
+| **112k (114688)**| 30% GPU / 70% CPU (50/50 layers) | 28.06 GB | 11.98 GB | 51.4 t/s | **50.6 t/s** | N/A |
+| **128k (131072)**| 29% GPU / 71% CPU (50/50 layers) | 28.35 GB | 11.72 GB | 54.6 t/s | **51.2 t/s** | N/A |
+| **160k (163840)**| 28% GPU / 72% CPU (50/50 layers) | 28.91 GB | 11.27 GB | 55.0 t/s | **50.0 t/s** | N/A |
+
+*Key finding: `jetelain/Flint-1.1:q8` sustains **~50–53 tokens/s** flat up to 160k context on a 16 GB GPU with 64 GB RAM, providing near-lossless 8-bit accuracy with improved agentic tool-calling reliability.*
+
+#### 7. Inkling 2 Mini (UD-Q4_K_XL, 17.6 GB)
 
 *Architecture: 24-layer looped MoE (`inkling2_loop`), 26.2B total parameters (~3.4B active base, ~5.4B effective active across 3 passes of middle 12 layers = 48 layer applications), 8 of 128 routed experts, hybrid local SWA (1024) + global attention, `mmproj-BF16` vision (642 MB), and DSpark block drafter (`dspark-Inkling-2-Mini-Q8_0.gguf`, `draft_num_predict: 4`).*
 
@@ -282,7 +347,7 @@ Unlike `Flint` and `Qwen3.6-35B-A3B`, `inkling2_loop`'s GPU compute buffer scale
 
 *Key finding: On 16 GB VRAM, `jetelain/Inkling-2-Mini:q4` is fast (**42.7–53.7 t/s**) up to **16k context**, after which the compute buffer expansion forces weights to CPU RAM (~17–19 t/s at 20k–40k, 9.4 t/s at 48k). For long-context agentic workloads on 16 GB GPUs, `Flint` or `Qwen3.6-35B-A3B` remain far better suited; Inkling 2 Mini prefers 24–32 GB+ VRAM for contexts beyond 16k.*
 
-#### 6. Inkling 2 Mini (UD-Q8_K_XL, 22.9 GB)
+#### 8. Inkling 2 Mini (UD-Q8_K_XL, 22.9 GB)
 
 With the 22.9 GB `UD-Q8_K_XL` weights (`jetelain/Inkling-2-Mini:q8`), the compute buffer jump happens earlier—above **8k context**—where `CUDA0` compute allocation climbs from `1,566 MiB` (8k) to `7,962 MiB` (12k).
 
@@ -299,10 +364,12 @@ With the 22.9 GB `UD-Q8_K_XL` weights (`jetelain/Inkling-2-Mini:q8`), the comput
 
 *Key finding: `jetelain/Inkling-2-Mini:q8` sustains **38.3 t/s** up to **8k context** (and ~19.1 t/s at 16k), making it suitable for short-context high-precision tasks on 16 GB VRAM while requiring 32 GB+ VRAM / unified memory for larger contexts.*
 
-#### 7. Quantization Format Comparison (at 48k Context)
+#### 9. Quantization Format Comparison (at 48k Context)
 
 | Model & Quantization | File Size | GPU Offload | Generation Speed | Prompt Speed | Evaluation Summary |
 |---|---|---|---|---|---|
+| **Flint 1.1 (40B-A2.5B) UD-Q4_K_XL** | 23.4 GB | 12.95 GB VRAM (50/50 layers) | **81.1 t/s** | 57.4 t/s | **Updated Low-VRAM Agent Model**: ~74–82 t/s up to 160k, 64.5% Terminal-Bench 2.1, ≤0.4% tool-call errors. |
+| **Flint 1.1 (40B-A2.5B) Q8_0** | 39.4 GB | 12.99 GB VRAM (50/50 layers) | **51.6 t/s** | 57.9 t/s | **Updated High Precision Coding Model**: Near-lossless 8-bit quality at ~50–53 t/s flat up to 160k context. |
 | **Flint (40B-A2.5B) UD-Q4_K_XL** | 23.3 GB | 12.82 GB VRAM (50/50 layers) | **64.3 t/s** | 63.4 t/s | **Recommended Low-VRAM Agent Model**: Superb balance, ~64 t/s flat up to 160k context. |
 | **Flint (40B-A2.5B) Q8_0** | 39.4 GB | 12.94 GB VRAM (50/50 layers) | **44.8 t/s** | 62.4 t/s | **High Precision Coding Model**: Near-lossless 8-bit quality at ~45 t/s flat up to 160k context. |
 | **Inkling 2 Mini UD-Q4_K_XL** | 17.6 GB | 13.99 GiB VRAM (25/49 layers) | 9.4 t/s *(42.7 t/s @ 16k)* | 26.7 t/s | **Short/Medium Context on 16 GB**: Fast up to 16k; 12 GB compute buffer stalls 48k on 16 GB VRAM. |

@@ -108,6 +108,7 @@ ollama pull jetelain/Gemma-4-26B-A4B
 ollama pull jetelain/Qwen3.8-27B
 ollama pull jetelain/Gemma-4-31B
 ollama pull jetelain/Flint:q8
+ollama pull jetelain/Flint-1.1:q8
 # Requires >= 88 GB VRAM allocation (96 GB+ unified memory)
 ollama pull jetelain/Ornith-1.5-122b
 ollama pull jetelain/Qwen4-35B-A3B:q4
@@ -171,6 +172,14 @@ curl http://localhost:11434/api/create -d '{
 curl http://localhost:11434/api/create -d '{
   "model": "Qwen4-35B-A3B",
   "from": "jetelain/Qwen4-35B-A3B:q8",
+  "parameters": {
+    "num_ctx": 262144
+  }
+}'
+
+curl http://localhost:11434/api/create -d '{
+  "model": "Flint-1.1",
+  "from": "jetelain/Flint-1.1:q8",
   "parameters": {
     "num_ctx": 262144
   }

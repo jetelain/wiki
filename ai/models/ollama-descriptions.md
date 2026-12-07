@@ -9,9 +9,9 @@ This document contains copy-paste ready descriptions for [ollama.com](https://ol
 | Hardware Tier | Usable VRAM / RAM | Recommended Model & Tag | Expected Throughput | Max Efficient Context |
 |---|---|---|---|---|
 | **Entry / Laptop (8 GB VRAM)** | 8 GB GPU + 32–64 GB RAM | `jetelain/Qwen3.5-4B:latest` (Q4 MTP)<br>`jetelain/Qwen3.5-4B:q6` (Q6 MTP)<br>`jetelain/Qwen3.6-35B-A3B:q4`<br>`jetelain/Qwen4-35B-A3B:q4`<br>`jetelain/Qwen3.6-35B-A3B:latest` (Q8) | ~112 t/s (4B Q4)<br>~43 t/s (4B Q6)<br>~35 t/s (3.6 35B q4)<br>~21–25 t/s (4 35B q4)<br>~23 t/s (3.6 35B Q8) | 78k (100% GPU)<br>128k (4B Q6 MTP)<br>160k–192k (3.6 q4)<br>112k (4 q4 ≥ 20 t/s)<br>112k (3.6 Q8) |
-| **Midrange / Desktop (16 GB VRAM)** | 16 GB GPU + 64 GB RAM | `jetelain/Qwen3.6-35B-A3B:q4`<br>`jetelain/Qwen4-35B-A3B:q4`<br>`jetelain/Qwen3.6-35B-A3B:latest` (Q8)<br>`jetelain/Qwen3.8-27B:i3`<br>`jetelain/Qwen3.5-9B:latest`<br>`jetelain/Inkling-2-Mini:q4` | ~90–100 t/s (3.6 q4)<br>Fast (hybrid offload)<br>~58 t/s (3.6 Q8)<br>~40–77 t/s (27B i3)<br>~65 t/s (9B)<br>~43–54 t/s (Inkling Q4) | 160k (3.6 q4 / Q8)<br>160k+<br>160k<br>48k (100% GPU)<br>160k+ (100% GPU)<br>16k (≥ 20 t/s) |
-| **High-End Enthusiast (24 GB VRAM)** | 24 GB GPU (RTX 3090/4090) | `jetelain/Qwen3.6-35B-A3B:latest` (Q8)<br>`jetelain/Qwen4-35B-A3B:q4`<br>`jetelain/Qwen3.8-27B:latest` (Q4)<br>`jetelain/Gemma-4-31B:latest`<br>`jetelain/Inkling-2-Mini:q4` | ~70–85 t/s<br>Fast (24.7 GB core)<br>~35–45 t/s<br>~40–50 t/s<br>Fast (full GPU) | 64k–128k<br>128k–256k<br>64k<br>64k<br>32k–64k+ |
-| **Unified Memory Server / Mac (64–96 GB+)** | 56–88 GB VRAM (64–96 GB Unified) | `jetelain/Qwen3.6-35B-A3B:code` (Q8)<br>`jetelain/Qwen4-35B-A3B:q4` (64 GB+)<br>`jetelain/Qwen4-35B-A3B:q8` (96 GB+)<br>`jetelain/Flint:q8` (Q8)<br>`jetelain/Qwen3.8-27B:latest` (Q4)<br>`jetelain/Gemma-4-26B-A4B:latest` (Q8) | ~70–74 t/s (3.6 Q8)<br>~41–48 t/s (4 q4)<br>~28–33 t/s (4 Q8)<br>~43–48 t/s (Flint Q8)<br>~23–26 t/s (27B Q4)<br>~50 t/s (Gemma Q8) | **256k** (100% VRAM)<br>**256k** (100% VRAM)<br>**256k** (100% VRAM)<br>**256k** (100% VRAM)<br>**256k** (100% VRAM)<br>128k+ |
+| **Midrange / Desktop (16 GB VRAM)** | 16 GB GPU + 64 GB RAM | `jetelain/Qwen3.6-35B-A3B:q4`<br>`jetelain/Qwen4-35B-A3B:q4`<br>`jetelain/Flint-1.1:q4` (Q4)<br>`jetelain/Qwen3.6-35B-A3B:latest` (Q8)<br>`jetelain/Qwen3.8-27B:i3`<br>`jetelain/Qwen3.5-9B:latest`<br>`jetelain/Inkling-2-Mini:q4` | ~90–100 t/s (3.6 q4)<br>Fast (hybrid offload)<br>~74–82 t/s (Flint 1.1 q4)<br>~58 t/s (3.6 Q8)<br>~40–77 t/s (27B i3)<br>~65 t/s (9B)<br>~43–54 t/s (Inkling Q4) | 160k (3.6 q4 / Q8)<br>160k+<br>160k (Flint 1.1 q4)<br>160k<br>48k (100% GPU)<br>160k+ (100% GPU)<br>16k (≥ 20 t/s) |
+| **High-End Enthusiast (24 GB VRAM)** | 24 GB GPU (RTX 3090/4090) | `jetelain/Qwen3.6-35B-A3B:latest` (Q8)<br>`jetelain/Qwen4-35B-A3B:q4`<br>`jetelain/Flint-1.1:q4` (Q4)<br>`jetelain/Qwen3.8-27B:latest` (Q4)<br>`jetelain/Gemma-4-31B:latest`<br>`jetelain/Inkling-2-Mini:q4` | ~70–85 t/s<br>Fast (24.7 GB core)<br>Fast (23.4 GB weights)<br>~35–45 t/s<br>~40–50 t/s<br>Fast (full GPU) | 64k–128k<br>128k–256k<br>64k–128k<br>64k<br>64k<br>32k–64k+ |
+| **Unified Memory Server / Mac (64–96 GB+)** | 56–88 GB VRAM (64–96 GB Unified) | `jetelain/Qwen3.6-35B-A3B:code` (Q8)<br>`jetelain/Qwen4-35B-A3B:q4` (64 GB+)<br>`jetelain/Qwen4-35B-A3B:q8` (96 GB+)<br>`jetelain/Flint-1.1:q8` (Q8)<br>`jetelain/Flint:q8` (Q8)<br>`jetelain/Qwen3.8-27B:latest` (Q4)<br>`jetelain/Gemma-4-26B-A4B:latest` (Q8) | ~70–74 t/s (3.6 Q8)<br>~41–48 t/s (4 q4)<br>~28–33 t/s (4 Q8)<br>~43–48 t/s (Flint 1.1 Q8 est.)<br>~43–48 t/s (Flint Q8)<br>~23–26 t/s (27B Q4)<br>~50 t/s (Gemma Q8) | **256k** (100% VRAM)<br>**256k** (100% VRAM)<br>**256k** (100% VRAM)<br>**256k** (100% VRAM)<br>**256k** (100% VRAM)<br>**256k** (100% VRAM)<br>128k+ |
 | **High-Memory Unified Server / Mac (96–128 GB+)** | 88–120 GB VRAM (96–128 GB+ Unified) | `jetelain/Ornith-1.5-122b:latest` (Q4 MTP) | ~22–31 t/s (122B Q4) | **256k** (100% VRAM, `-np 1`) |
 
 ---
@@ -741,6 +741,75 @@ curl http://localhost:11434/api/create -d '{
 curl http://localhost:11434/api/create -d '{
   "model": "Qwen4-35B-A3B",
   "from": "jetelain/Qwen4-35B-A3B:q8",
+  "parameters": {
+    "num_ctx": 262144
+  }
+}'
+```
+````
+
+---
+
+# 12. Family: `jetelain/Flint-1.1`
+
+### Ollama Model Card Description (`jetelain/Flint-1.1`)
+
+````markdown
+# Recursive Flint 1.1 (Unsloth Dynamic 3.0 Q4 & Q8)
+
+**Recursive Flint 1.1** is an updated release of Recursive’s Mixture-of-Experts language model for coding agents, featuring **39.8 billion total parameters and approximately 2.5 billion active per token (40B-A2.5B)** with a June 2026 knowledge cutoff.
+
+Compared with Flint v1, Flint 1.1 delivers major gains in agentic coding, tool-calling reliability, cross-harness generalization, and 4-bit quantization robustness—scoring **64.5% on Terminal-Bench 2.1**, **91.5% on SWE-bench Pro v2**, **76.6% on SWE-bench Verified**, **66.8% on MCP-Atlas (filtered)**, **66.6% on WideSearch**, and **96.2% on IFEval**, while keeping unexecutable tool-call errors to **≤0.4%** across six coding-agent harnesses.
+
+## 🚀 Key Highlights
+
+- **Sparse MoE Architecture (40B-A2.5B)**: 49 layers (2 dense + 47 MoE), 256 routed experts with 6 selected per token plus an always-active shared expert, delivering 40B-class intelligence at ~2.5B active parameter speed.
+- **Unsloth Dynamic 3.0 (`UD-Q4_K_XL` & `Q8_0`)**: Selective high-precision retention paired with Flint 1.1's improved 4-bit robustness (only a 1.2 pt average drop under 4-bit quantization across 6 coding harnesses, vs 3.4 pt on Flint v1).
+- **Hybrid Attention**: 35 sliding-window layers (513 tokens) with RoPE and 14 full-attention layers with learned per-head attention sinks.
+- **Massive Context Support**: Native context length of up to **262,144** tokens.
+- **Agent-First Native Parser & Renderer**: Integrated with Ollama's native `flint` renderer and parser for reasoning traces and multi-turn tool calling.
+
+## 📦 Tags & Variants
+
+| Tag | Quantization | Size | Default Settings | Target Use Case |
+|---|---|---|---|---|
+| `latest` / `q4` | UD-Q4_K_XL | 23.4 GB | temp 1.0, top_k 20, top_p 0.95 | **Recommended Sweet Spot**: Fast generation (~74–82 t/s up to 160k on 16 GB GPU + 64 GB RAM) |
+| `q8` | Q8_0 | 39.4 GB | temp 1.0, top_k 20, top_p 0.95 | Maximum reasoning precision (~50–53 t/s up to 160k on 16 GB GPU + 64 GB RAM) |
+
+## 💡 Usage Recommendations
+
+### 1. Fast CLI Run
+```bash
+# Recommended sweet spot (quality + speed):
+ollama run jetelain/Flint-1.1:q4
+
+# Maximum precision:
+ollama run jetelain/Flint-1.1:q8
+```
+
+### 2. Hardware Recommendations
+- **16 GB VRAM GPUs (RTX 4080 + 64 GB RAM)**:
+  - Use `:q4` for **74.3–81.5 t/s** generation (`57.4–70.2 t/s` prompt eval) across 48k–160k context (`50/50` layers offloaded across ~11.2–13.0 GB VRAM and ~10.8–12.9 GB DDR5 RAM).
+  - Use `:q8` for **50.0–52.6 t/s** generation (`51.4–57.9 t/s` prompt eval) across 48k–160k context (~11.3–13.0 GB VRAM and ~26.9–28.9 GB DDR5 RAM).
+- **24 GB VRAM GPUs (RTX 3090 / 4090)**: Fits the 23.4 GB `:q4` weights with generous context in VRAM.
+- **Unified Memory (64–96 GB / Apple Silicon / AMD Strix Halo)**: Flawless 100% GPU offload for both `:q4` and `:q8` all the way to **256k** native context.
+
+### 3. 💡 Hardware Alias Tip (Zero Disk Overhead)
+
+```bash
+# On 16 GB Desktop GPUs with 64 GB RAM (160k context at ~74-82 t/s on Q4):
+curl http://localhost:11434/api/create -d '{
+  "model": "Flint-1.1",
+  "from": "jetelain/Flint-1.1:q4",
+  "parameters": {
+    "num_ctx": 163840
+  }
+}'
+
+# On 64-96 GB Unified Memory Servers (256k context, 100% unified VRAM on Q8):
+curl http://localhost:11434/api/create -d '{
+  "model": "Flint-1.1",
+  "from": "jetelain/Flint-1.1:q8",
   "parameters": {
     "num_ctx": 262144
   }

@@ -282,3 +282,31 @@ Les modèles ont été envoyés sur ollama.com, il n'est pas nécessaire de les 
 - `ollama push jetelain/Qwen4-35B-A3B`
 - `ollama push jetelain/Qwen4-35B-A3B:q4`
 - `ollama push jetelain/Qwen4-35B-A3B:q8`
+
+
+## Flint 1.1
+
+1. Récupérer les fichiers [Flint-1.1.txt](models/Flint-1.1/Flint-1.1.txt), [Flint-1.1-Q4.txt](models/Flint-1.1/Flint-1.1-Q4.txt) et [Flint-1.1-Q8.txt](models/Flint-1.1/Flint-1.1-Q8.txt)
+
+2. Télécharger les fichiers gguf de Unsloth
+- `curl -LO https://huggingface.co/unsloth/flint-v1.1-GGUF/resolve/main/flint-v1.1-UD-Q4_K_XL.gguf`
+- `curl -LO https://huggingface.co/unsloth/flint-v1.1-GGUF/resolve/main/flint-v1.1-Q8_0.gguf`
+
+3. Vérifier les gguf
+
+`sha256sum *.gguf`
+
+| Fichier                     | SHA256                                                           |
+|-----------------------------|------------------------------------------------------------------|
+| flint-v1.1-UD-Q4_K_XL.gguf  | 22053cd4ac82aeb5b2cef4254e0d729635e0e9741796633788fbb9a06e577d59 |
+| flint-v1.1-Q8_0.gguf        | 32f914d5bc3c8762f4fa4b4c3565042350365db79d51e9e523b6fb509ae6684b |
+
+4. Créer les modèles avec ollama
+- `ollama create jetelain/Flint-1.1 -f Flint-1.1.txt`
+- `ollama create jetelain/Flint-1.1:q4 -f Flint-1.1-Q4.txt`
+- `ollama create jetelain/Flint-1.1:q8 -f Flint-1.1-Q8.txt`
+
+5. Publier les modèles
+- `ollama push jetelain/Flint-1.1`
+- `ollama push jetelain/Flint-1.1:q4`
+- `ollama push jetelain/Flint-1.1:q8`
