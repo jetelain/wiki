@@ -230,7 +230,7 @@ Thanks to its compact 2-KV-head hybrid `qwen35moe` architecture, each 256k conte
 
 *Architecture: 40 layers (10 × [3 Gated DeltaNet + 1 Qwen Sparse Attention]), 2 KV heads, head dim 256, MoE 256 experts (8 routed + 1 shared active, ~3B active params) + 20B per-layer n-gram engram table (`11.5 GB` IQ4_NL) + embedded 2B MTP layer, native 1M context.*
 
-With Ollama mapping the 11.5 GB per-layer n-gram engram table on demand from host memory/pagecache, the 24.7 GB core MoE + MTP + vision weights and KV cache occupy only **23.7 to 25.3 GB** of ROCm VRAM across the entire 256k context window (`42/42` layers, 100% GPU offload).
+With Ollama keeping the `10.7 GiB` `IQ4_NL` per-layer n-gram engram table in host memory (`--load-mode dio` default on Linux/ROCm), the 24.7 GB core MoE + MTP + vision weights and KV cache occupy only **23.7 to 25.3 GB** of ROCm VRAM across the entire 256k context window (`42/42` layers, 100% GPU offload).
 
 | Context Size | GPU Offload | Total VRAM Used | Prompt Eval Speed | Generation Speed | MTP Acceptance Rate |
 |---|---|---|---|---|---|
@@ -250,7 +250,7 @@ With Ollama mapping the 11.5 GB per-layer n-gram engram table on demand from hos
 
 *Architecture: 40 layers (10 × [3 Gated DeltaNet + 1 Qwen Sparse Attention]), 2 KV heads, head dim 256, MoE 256 experts (8 routed + 1 shared active, ~3B active params) + 20B per-layer n-gram engram table (`21.8 GB` Q8_0) + embedded 2B MTP layer, native 1M context.*
 
-With the `21.8 GB` Q8_0 engram table mapped on demand and the `40.5 GB` core MoE + MTP + `0.90 GB` vision weights resident in unified GPU memory, total ROCm VRAM stays flat between **37.9 GB and 38.5 GB** all the way to 256k context (`42/42` layers, 100% GPU offload).
+With the `20.8 GiB` Q8_0 engram table kept in host memory (`--load-mode dio`) and the `40.5 GB` core MoE + MTP + `0.90 GB` vision weights resident in unified GPU memory, total ROCm VRAM stays flat between **37.9 GB and 38.5 GB** all the way to 256k context (`42/42` layers, 100% GPU offload).
 
 | Context Size | GPU Offload | Total VRAM Used | Prompt Eval Speed | Generation Speed | MTP Acceptance Rate |
 |---|---|---|---|---|---|
@@ -264,7 +264,7 @@ With the `21.8 GB` Q8_0 engram table mapped on demand and the `40.5 GB` core MoE
 | **192k (196608)**| **100% Unified VRAM** | 38.46 GB | 109.0 t/s | **27.8 t/s** | 29.4% |
 | **256k (262144)**| **100% Unified VRAM** | 38.22 GB | 104.5 t/s | **29.1 t/s** | 32.5% |
 
-*Key finding: Near-lossless `UD-Q8_K_XL` runs 100% in unified GPU VRAM at **~28–33 tokens/s** up to 256k context while using only **38.2–38.5 GB** of the 88 GB VRAM pool, leaving nearly 50 GB free.*
+*Key finding: Near-lossless `UD-Q8_K_XL` runs 100% in unified GPU VRAM at **~28–33 tokens/s** up to 256k context while using only **38.2–38.5 GB** of the 88 GB VRAM pool, leaving nearly 50 GB free (note: combined `ROCm0` + `ROCm_Host` engram + KV totals ~66 GiB physical RAM, so **96 GB+ unified memory** is required under default `--load-mode dio`; on 64 GB unified-memory servers, use `:q4` or set `"use_mmap": true` in an alias to keep the Q8 engram file-backed on NVMe SSD via lazy reads).*
 
 ---
 

@@ -681,7 +681,7 @@ Packaged with **Unsloth Dynamic v3.1 Quantization (`UD-Q4_K_XL` & `UD-Q8_K_XL`)*
 ## 🚀 Key Highlights
 
 - **Hybrid Linear + Sparse Attention (40 Layers)**: 10 blocks of 3 Gated DeltaNet layers + 1 Qwen Sparse Attention layer (2 KV heads, head dim 256), minimizing KV cache growth all the way to **1,048,576** native context.
-- **20B Per-Layer Engram Table**: Split into `-00002-of-00002.gguf` (`11.5 GB` `IQ4_NL` in Q4, `21.8 GB` `Q8_0` in Q8) and mapped on demand by Ollama, boosting factual and coding knowledge without inflating GPU VRAM.
+- **20B Per-Layer Engram Table**: Split into `-00002-of-00002.gguf` (`11.5 GB` `IQ4_NL` in Q4, `21.8 GB` `Q8_0` in Q8). By default Ollama keeps it resident in host RAM (`--load-mode none` on Windows/CUDA, `--load-mode dio` on Linux/ROCm); setting `use_mmap: true` enables `llama-server` lazy SSD reading (`--load-mode mmap` + `--lazy-mode auto` for tensors > 4 GiB) when RAM is tight.
 - **Unsloth Dynamic v3.1 (`UD-Q4_K_XL` & `UD-Q8_K_XL`)**: `UD-Q4_K_XL` preserves 95.0% accuracy vs 95.3% BF16 across GSM8K/MATH-500/CRUXEval-O/MMLU-Pro and scores 1.000 on RULER up to 128K.
 - **Native MTP Speculative Decoding (`draft_num_predict: 4`)**: Embedded MTP head (~24–40% draft acceptance) accelerating generation without a separate draft model.
 - **Multimodal Vision Included**: Bundled with `mmproj-BF16` (`903 MB`) for image and visual-coding tasks.
@@ -705,13 +705,14 @@ ollama run jetelain/Qwen4-35B-A3B:q8
 ```
 
 ### 2. Hardware Recommendations
-- **8 GB VRAM (Laptops with 64 GB RAM)**:
-  - Use `:q4` up to **112k context** (`20.8–24.7 t/s` generation, `~30.1–31.5 GB` Host RAM). Still runs at `14.9–15.1 t/s` at 128k–160k and `10.6 t/s` at 256k.
-  - `:q8` also fits 64 GB RAM via on-demand engram mapping (`9.2–14.6 t/s` across 48k–256k, `~54.3–57.1 GB` Host RAM).
-- **24 GB VRAM GPUs (RTX 3090 / 4090) + 32–64 GB RAM**: Core Q4 weights + KV cache fit comfortably in 24 GB VRAM while the 11.5 GB engram maps from host RAM.
+- **8 GB VRAM (Laptops with 32–64 GB RAM)**:
+  - Use `:q4` up to **112k context** on 64 GB RAM (`20.8–24.7 t/s` generation, `~30.1–31.5 GB` Host RAM). Still runs at `14.9–15.1 t/s` at 128k–160k and `10.6 t/s` at 256k.
+  - `:q8` also fits 64 GB RAM (`9.2–14.6 t/s` across 48k–256k, `~54.3–57.1 GB` Host RAM).
+  - On **32 GB RAM** laptops (or tight 64 GB RAM with `:q8`), add `"use_mmap": true` in an alias to stream the engram lazily from NVMe SSD instead of locking it in RAM (default `--load-mode none` remains faster for CPU-offloaded layers when RAM is sufficient).
+- **24 GB VRAM GPUs (RTX 3090 / 4090) + 32–64 GB RAM**: Core Q4 weights + KV cache fit comfortably in 24 GB VRAM while the 11.5 GB engram resides in host RAM (or streams from NVMe SSD with `"use_mmap": true` on 32 GB RAM).
 - **Unified Memory (64 GB — Apple Silicon / AMD Strix Halo)**:
   - `:q4`: **Recommended for 64 GB** — 100% GPU offload (`42/42` layers) at **~40.5–47.6 t/s** generation (`~118–161 t/s` prompt) all the way to **256k context** (`~25.3 GB` VRAM + `~10.7 GiB` host engram ≈ `~36–37 GiB` total unified RAM).
-  - Avoid `:q8` on 64 GB unified-memory Linux/ROCm servers at 256k context: `ROCm0` (`~38.2 GB`) + `ROCm_Host` `Q8_0` engram (`~20.8 GiB`) + KV/mmproj (`~7+ GiB`) totals **~66 GiB** physical RAM and triggers kernel OOM.
+  - `:q8` OOMs under Ollama's default `--load-mode dio` at 256k (`ROCm0` `~38.2 GB` + `ROCm_Host` `Q8_0` engram `~20.8 GiB` + KV/mmproj `~7+ GiB` ≈ **~66 GiB** physical RAM). If you want `:q8` on a 64 GB server, enable `"use_mmap": true` so the `20.8 GiB` engram stays file-backed (`CPU_Mapped`) on NVMe SSD with lazy reads (at the cost of NVMe latency on cold engram lookups).
 - **Unified Memory (96 GB+ — Apple Silicon / AMD Strix Halo)**:
   - `:q4`: 100% GPU offload (`42/42` layers) at **~40.5–47.6 t/s** generation (`~118–161 t/s` prompt) all the way to **256k context** (`23.7–25.3 GB` VRAM).
   - `:q8`: 100% GPU offload (`42/42` layers) at **~27.8–32.9 t/s** generation (`~80–123 t/s` prompt) all the way to **256k context** (`37.9–38.5 GB` VRAM + `~20.8 GiB` host engram).
@@ -734,6 +735,16 @@ curl http://localhost:11434/api/create -d '{
   "from": "jetelain/Qwen4-35B-A3B:q4",
   "parameters": {
     "num_ctx": 262144
+  }
+}'
+
+# Optional: Low-RAM / 64 GB Unified Memory with Q8 + SSD Engram Offload (mmap lazy read):
+curl http://localhost:11434/api/create -d '{
+  "model": "Qwen4-35B-A3B-Mmap",
+  "from": "jetelain/Qwen4-35B-A3B:q8",
+  "parameters": {
+    "num_ctx": 262144,
+    "use_mmap": true
   }
 }'
 

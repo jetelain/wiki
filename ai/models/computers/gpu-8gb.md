@@ -67,6 +67,16 @@ curl http://localhost:11434/api/create -d '{
     "num_ctx": 114688
   }
 }'
+
+# Optional for 32GB RAM or tight 64GB Q8: offload Engram lazily to NVMe SSD via mmap
+curl http://localhost:11434/api/create -d '{
+  "model": "Qwen4-35B-A3B-Mmap",
+  "from": "jetelain/Qwen4-35B-A3B:q4",
+  "parameters": {
+    "num_ctx": 114688,
+    "use_mmap": true
+  }
+}'
 ```
 
 ## Benchmark results (Tokens / second)
@@ -251,7 +261,9 @@ Because Qwen3.8-27B is a dense model, generating every single token requires str
 
 *Architecture: 40 layers (10 × [3 Gated DeltaNet + 1 Qwen Sparse Attention]), 2 KV heads, head dim 256, MoE 256 experts (8 routed + 1 shared active, ~3B active params) + 20B per-layer n-gram engram table + embedded 2B MTP layer, native 1M context.*
 
-Because Qwen4-35B-A3B pairs a ~3B active MoE core with a 20B per-layer n-gram embedding table (split into `-00002-of-00002.gguf`, 11.5 GB in `IQ4_NL` / 21.8 GB in `Q8_0`), its total footprint is larger than Qwen3.6-35B-A3B (`~37 GB` in Q4, `~63 GB` in Q8 including `mmproj-BF16`). With Ollama offloading expert and engram weights into the 64GB DDR5 host memory (`--load-mode none` / on-demand mmap), both Q4 and Q8 run across the full 48k–256k context sweep without swapping.
+Because Qwen4-35B-A3B pairs a ~3B active MoE core with a 20B per-layer n-gram embedding table (split into `-00002-of-00002.gguf`, 11.5 GB in `IQ4_NL` / 21.8 GB in `Q8_0`), its total footprint is larger than Qwen3.6-35B-A3B (`~37 GB` in Q4, `~63 GB` in Q8 including `mmproj-BF16`). With Ollama offloading expert and engram weights into the 64GB DDR5 host memory (`--load-mode none` by default), both Q4 and Q8 run across the full 48k–256k context sweep without swapping.
+
+> **Tip (32 GB RAM or tight RAM setups — SSD Engram Offload):** By default on Windows/CUDA, Ollama passes `--load-mode none`, keeping the engram in RAM for best speed on CPU-offloaded expert layers. Adding `"use_mmap": true` in an alias switches `llama-server` to `load_mode = mmap` + `lazy_mode = auto`, keeping `per_layer_token_embd.weight` file-backed (`CPU_Mapped`) on NVMe SSD with on-demand lazy reads instead of locking 11–21 GB in RAM.
 
 ##### A. UD-Q4_K_XL (`jetelain/Qwen4-35B-A3B:q4`, 37 GB, MTP Draft=4)
 

@@ -169,6 +169,7 @@ curl http://localhost:11434/api/create -d '{
   }
 }'
 
+# 96 GB servers run :q8 directly; 64 GB servers should use :q4 (or add "use_mmap": true for SSD-backed :q8 engram)
 curl http://localhost:11434/api/create -d '{
   "model": "Qwen4-35B-A3B",
   "from": "jetelain/Qwen4-35B-A3B:q8",
