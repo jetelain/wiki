@@ -33,6 +33,9 @@ ollama pull jetelain/Qwen3.8-27B:iq3
 ollama pull jetelain/Inkling-2-Mini:q4
 # - UD-Q8_K_XL: ~38 tokens/s up to 8k context (~15-19 t/s at 12k-40k)
 ollama pull jetelain/Inkling-2-Mini:q8
+
+# Option E: Qwen4 Sparse MoE + Engram (UD-Q4_K_XL - ~49-60 tokens/s up to 256k)
+ollama pull jetelain/Qwen4-35B-A3B:q4
 ```
 
 ## Aliases with optimal context length
@@ -128,6 +131,15 @@ curl http://localhost:11435/api/create -H "Content-Type: application/json" -d '{
     "num_ctx": 8192
   }
 }'
+
+# 256k context: Qwen4-35B-A3B Q4 maximum context sustaining ~49-60 t/s (42/42 layers offloaded)
+curl http://localhost:11435/api/create -H "Content-Type: application/json" -d '{
+  "model": "Qwen4-35B-A3B",
+  "from": "jetelain/Qwen4-35B-A3B:q4",
+  "parameters": {
+    "num_ctx": 262144
+  }
+}'
 ```
 
 *Note: If you prefer maximum speed (~115 t/s) over Q8 precision (~58 t/s), change the `from` field in the Qwen3.6-35B-A3B aliases to `jetelain/Qwen3.6-35B-A3B:i3` and `jetelain/Qwen3.6-35B-A3B:i3-code`.*
@@ -176,6 +188,10 @@ Inkling 2 Mini (q4):      [4k ── 8k ── 16k] ─────────�
 Inkling 2 Mini (q8):      [4k ── 8k] ──────────── 12k ── 16k ── 24k ── 32k ── 40k ──────── 48k
                           ~37.8 - 38.3 t/s        (~15.1 - 19.1 t/s)                      (10.1 t/s, 7/49 GPU)
                           ▲ Max ≥ 20 t/s: 8k      ▲ Compute buffer jump (~8.0-10.2 GB)
+
+Qwen 4 35B A3B (q4):      [48k ── 64k ── 80k ── 96k ── 112k ── 128k ── 160k ── 192k ── 256k]
+                          ~49.1 - 59.5 tokens/s (Prompt: 60.3 - 70.1 t/s, 42/42 layers)
+                          ▲ Partial Offload (8.6 - 12.2 GB VRAM / 22.3 - 26.7 GB RAM) ▲ Optimal Alias: 256k
 ```
 
 ---
@@ -364,10 +380,31 @@ With the 22.9 GB `UD-Q8_K_XL` weights (`jetelain/Inkling-2-Mini:q8`), the comput
 
 *Key finding: `jetelain/Inkling-2-Mini:q8` sustains **38.3 t/s** up to **8k context** (and ~19.1 t/s at 16k), making it suitable for short-context high-precision tasks on 16 GB VRAM while requiring 32 GB+ VRAM / unified memory for larger contexts.*
 
-#### 9. Quantization Format Comparison (at 48k Context)
+#### 9. Qwen4-35B-A3B (UD-Q4_K_XL, 37.1 GB)
+
+*Architecture: 40 layers (10 × [3 Gated DeltaNet + 1 Qwen Sparse Attention]), 2 KV heads, head dim 256, MoE 256 experts (8 routed + 1 shared active, ~3B active params) + 20B per-layer n-gram engram table + embedded 2B MTP layer (`draft_num_predict: 4`), native 1M context.*
+
+With the 37.1 GB `UD-Q4_K_XL` footprint (`jetelain/Qwen4-35B-A3B:q4`), all 42/42 layers offload across GPU VRAM (`8.62–12.16 GB`) and DDR5 host RAM (`22.30–26.73 GB`). Generation throughput remains remarkably steady at **49.1 to 59.5 tokens/s** with **60.3 to 70.1 tokens/s** prompt evaluation all the way up to **256k context**.
+
+| Context Size | GPU Offload | Host RAM (CUDA_Host) | Peak VRAM | Prompt Eval Speed | Generation Speed | MTP Acceptance Rate |
+|---|---|---|---|---|---|---|
+| **48k (49152)** | 35% GPU / 65% CPU (42/42 layers) | 22.30 GB | 12.16 GB | 70.1 t/s | **49.1 t/s** | 33.7% |
+| **64k (65536)** | 35% GPU / 65% CPU (42/42 layers) | 22.51 GB | 11.97 GB | 69.7 t/s | **58.6 t/s** | 47.1% |
+| **80k (81920)** | 33% GPU / 67% CPU (42/42 layers) | 23.00 GB | 11.55 GB | 64.1 t/s | **57.9 t/s** | 48.5% |
+| **96k (98304)** | 33% GPU / 67% CPU (42/42 layers) | 23.29 GB | 11.34 GB | 66.6 t/s | **55.4 t/s** | 47.1% |
+| **112k (114688)**| 32% GPU / 68% CPU (42/42 layers) | 23.63 GB | 11.06 GB | 66.9 t/s | **49.5 t/s** | 37.1% |
+| **128k (131072)**| 31% GPU / 69% CPU (42/42 layers) | 23.98 GB | 10.79 GB | 65.1 t/s | **50.9 t/s** | 41.2% |
+| **160k (163840)**| 30% GPU / 70% CPU (42/42 layers) | 24.59 GB | 10.33 GB | 62.2 t/s | **49.9 t/s** | 40.1% |
+| **192k (196608)**| 28% GPU / 72% CPU (42/42 layers) | 25.36 GB | 9.70 GB | 62.6 t/s | **55.5 t/s** | 50.8% |
+| **256k (262144)**| 24% GPU / 76% CPU (42/42 layers) | 26.73 GB | 8.62 GB | 60.3 t/s | **59.5 t/s** | 61.9% |
+
+*Key finding: `jetelain/Qwen4-35B-A3B:q4` sustains **49.1–59.5 tokens/s** all the way to **256k context** (`59.5 t/s` at 256k) with zero layer eviction, making `262144` the optimal alias context size on this 16 GB GPU + 64 GB RAM desktop.*
+
+#### 10. Quantization Format Comparison (at 48k Context)
 
 | Model & Quantization | File Size | GPU Offload | Generation Speed | Prompt Speed | Evaluation Summary |
 |---|---|---|---|---|---|
+| **Qwen4-35B-A3B UD-Q4_K_XL** | 37.1 GB | 12.16 GB VRAM (42/42 layers) | **49.1 t/s** *(59.5 t/s @ 256k)* | 70.1 t/s | **Long-Context Qwen4 MoE + Engram**: Sustains ~49–60 t/s flat up to 256k context. |
 | **Flint 1.1 (40B-A2.5B) UD-Q4_K_XL** | 23.4 GB | 12.95 GB VRAM (50/50 layers) | **81.1 t/s** | 57.4 t/s | **Updated Low-VRAM Agent Model**: ~74–82 t/s up to 160k, 64.5% Terminal-Bench 2.1, ≤0.4% tool-call errors. |
 | **Flint 1.1 (40B-A2.5B) Q8_0** | 39.4 GB | 12.99 GB VRAM (50/50 layers) | **51.6 t/s** | 57.9 t/s | **Updated High Precision Coding Model**: Near-lossless 8-bit quality at ~50–53 t/s flat up to 160k context. |
 | **Flint (40B-A2.5B) UD-Q4_K_XL** | 23.3 GB | 12.82 GB VRAM (50/50 layers) | **64.3 t/s** | 63.4 t/s | **Recommended Low-VRAM Agent Model**: Superb balance, ~64 t/s flat up to 160k context. |

@@ -59,12 +59,12 @@ curl http://localhost:11434/api/create -d '{
   }
 }'
 
-# 112k context: largest size maintaining >= 20 t/s for Qwen4-35B-A3B Q4 (~20-25 t/s)
+# 128k context: largest size maintaining >= 20 t/s for Qwen4-35B-A3B Q4 (~20.6-33.5 t/s)
 curl http://localhost:11434/api/create -d '{
   "model": "Qwen4-35B-A3B",
   "from": "jetelain/Qwen4-35B-A3B:q4",
   "parameters": {
-    "num_ctx": 114688
+    "num_ctx": 131072
   }
 }'
 
@@ -104,9 +104,9 @@ Qwen 3.6 35B A3B (q8): [48k ── 56k ── 64k ── 80k ── 96k ── 1
                                         ~20 - 25.7 tokens/s                 (17.8 t/s)(16.8 t/s)(13.7 t/s)
                                         ▲ Max ≥ 20 t/s: 112k (Max Quality)
 
-Qwen 4 35B A3B (q4):   [48k ── 64k ── 80k ── 96k ── 112k] ── 128k ── 160k ── 192k ── 256k
-                                ~20 - 24.7 tokens/s          (15.1)  (14.9)  (12.3)  (10.6)
-                                ▲ Max ≥ 20 t/s: 112k
+Qwen 4 35B A3B (q4):   [48k ── 64k ── 80k ── 96k ── 112k ── 128k] ── 160k ── 192k ── 256k
+                                ~20.6 - 33.5 tokens/s              (18.3)  (17.7)  (12.6)
+                                ▲ Max ≥ 20 t/s: 128k
 
 Qwen 4 35B A3B (q8):   [48k ── 64k ── 80k ── 96k ── 112k ── 128k ── 160k ── 192k ── 256k]
                                 ~9.2 - 14.6 tokens/s (mmap engram + 64GB RAM)
@@ -269,17 +269,17 @@ Because Qwen4-35B-A3B pairs a ~3B active MoE core with a 20B per-layer n-gram em
 
 | Context Size | GPU Offload | Host RAM (CUDA_Host) | Peak VRAM | Prompt Eval Speed | Generation Speed | MTP Acceptance Rate |
 |---|---|---|---|---|---|---|
-| **48k (49152)** | 13% GPU / 87% CPU (42/42) | 30.14 GB | 4.32 GB | 33.4 t/s | **24.7 t/s** | 36.5% |
-| **64k (65536)** | 12% GPU / 88% CPU (42/42) | 30.31 GB | 4.16 GB | 22.5 t/s | **22.5 t/s** | 31.0% |
-| **80k (81920)** | 11% GPU / 89% CPU (42/42) | 30.77 GB | 3.85 GB | 21.8 t/s | **22.6 t/s** | 31.6% |
-| **96k (98304)** | 10% GPU / 90% CPU (41/42) | 31.10 GB | 3.52 GB | 20.5 t/s | **20.0 t/s** | 27.0% |
-| **112k (114688)**| 10% GPU / 90% CPU (35/42) | 31.49 GB | 3.50 GB | 21.9 t/s | **20.8 t/s** | 40.4% |
-| **128k (131072)**| 10% GPU / 90% CPU (31/42) | 31.72 GB | 3.41 GB | 18.9 t/s | **15.1 t/s** | 27.8% |
-| **160k (163840)**| 9% GPU / 91% CPU (25/42) | 32.09 GB | 3.37 GB | 18.5 t/s | **14.9 t/s** | 34.4% |
-| **192k (196608)**| 9% GPU / 91% CPU (18/42) | 32.51 GB | 3.31 GB | 17.4 t/s | **12.3 t/s** | 31.2% |
-| **256k (262144)**| 9% GPU / 91% CPU (10/42) | 33.17 GB | 3.34 GB | 17.8 t/s | **10.6 t/s** | 32.2% |
+| **48k (49152)** | 13% GPU / 87% CPU | 30.14 GB | 4.32 GB | 26.2 t/s | **33.5 t/s** | N/A |
+| **64k (65536)** | 12% GPU / 88% CPU | 30.31 GB | 4.16 GB | 23.2 t/s | **32.8 t/s** | N/A |
+| **80k (81920)** | 11% GPU / 89% CPU | 30.77 GB | 3.85 GB | 22.4 t/s | **30.2 t/s** | N/A |
+| **96k (98304)** | 10% GPU / 90% CPU | 31.10 GB | 3.52 GB | 21.3 t/s | **27.7 t/s** | N/A |
+| **112k (114688)**| 10% GPU / 90% CPU | 31.49 GB | 3.50 GB | 20.2 t/s | **20.6 t/s** | N/A |
+| **128k (131072)**| 10% GPU / 90% CPU | 31.72 GB | 3.41 GB | 19.2 t/s | **24.4 t/s** | N/A |
+| **160k (163840)**| 9% GPU / 91% CPU | 32.09 GB | 3.37 GB | 21.2 t/s | **18.3 t/s** | N/A |
+| **192k (196608)**| 9% GPU / 91% CPU | 32.51 GB | 3.31 GB | 18.1 t/s | **17.7 t/s** | N/A |
+| **256k (262144)**| 9% GPU / 91% CPU | 33.17 GB | 3.34 GB | 17.1 t/s | **12.6 t/s** | N/A |
 
-*Key finding: Sustains the **≥ 20 tokens/s** interactive target up to **112k context** (`20.8 t/s`, peaking at `24.7 t/s` at 48k) within ~30–31.5 GB Host RAM. Beyond 112k, progressive layer eviction slows generation to `15.1 t/s` at 128k and `10.6 t/s` at 256k.*
+*Key finding: Sustains the **≥ 20 tokens/s** interactive target up to **128k context** (`24.4 t/s`, peaking at `33.5 t/s` at 48k) within ~30–31.7 GB Host RAM. Beyond 128k, throughput drops below 20 t/s (`18.3 t/s` at 160k and `12.6 t/s` at 256k).*
 
 ##### B. UD-Q8_K_XL (`jetelain/Qwen4-35B-A3B:q8`, 63 GB, MTP Draft=4)
 
@@ -309,6 +309,6 @@ Because Qwen4-35B-A3B pairs a ~3B active MoE core with a 20B per-layer n-gram em
 | **Qwen3.5-9B UD-Q4_K_XL** | 5.71 GB | 58% GPU / 42% CPU (4.34 GB VRAM) | **23.2 t/s** | 39.8 t/s | **Best Dense Quality**: Meets ≥ 20 t/s goal up to 88k context. |
 | **Qwen3.6-35B-A3B UD-Q4_K_XL** | 21.3 GB | 19% GPU / 81% CPU (4.29 GB VRAM) | **35.8 t/s** | 39.5 t/s | **Sweet Spot (Speed + Quality)**: Fixes i3 quality degradation, maintains >30 t/s up to 128k and ≥ 20 t/s up to 192k context. |
 | **Qwen3.6-35B-A3B UD-Q8_K_XL** | 36.4 GB | 11% GPU / 89% CPU (4.25 GB VRAM) | **23.0 t/s** | 26.9 t/s | **Max Precision**: Highest reasoning/code quality, maintains ≥ 20 t/s up to 112k context on 64GB RAM. |
-| **Qwen4-35B-A3B UD-Q4_K_XL** | 36.2 GB | 12% GPU / 88% CPU (4.16 GB VRAM) | **22.5 t/s** | 22.5 t/s | **Qwen4 Agentic Sweet Spot**: Meets ≥ 20 t/s up to 112k context (`24.7 t/s` at 48k) including 11.5 GB engram. |
+| **Qwen4-35B-A3B UD-Q4_K_XL** | 36.2 GB | 12% GPU / 88% CPU (4.16 GB VRAM) | **32.8 t/s** | 23.2 t/s | **Qwen4 Agentic Sweet Spot**: Meets ≥ 20 t/s up to 128k context (`33.5 t/s` at 48k) including 11.5 GB engram. |
 | **Qwen4-35B-A3B UD-Q8_K_XL** | 62.3 GB | 7% GPU / 93% CPU (4.36 GB VRAM) | **11.0 t/s** | 20.7 t/s | **Qwen4 Max Precision**: Fits 64GB RAM (`14.6 t/s` at 48k, `10.1 t/s` at 256k) via on-demand engram mapping. |
 | **Qwen3.8-27B UD-IQ3_S** | 11.2 GB | 37% GPU / 63% CPU (5.02 GB VRAM) | 2.36 t/s (48k) | 0.58 t/s | ❌ Dense RAM bottleneck on 8GB GPU. |
